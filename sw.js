@@ -1,4 +1,4 @@
-const CACHE = "tischzeit-v6";
+const CACHE = "tischzeit-v7";
 const files = [
   "./",
   "index.html",

@@ -28,7 +28,7 @@ const btn = (action, body, label = "", cls = "") =>
   `<button data-a="${action}" class="${cls}" ${label ? 'aria-label="' + label + '" title="' + label + '"' : ""}>${body}</button>`;
 const days =
   "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split(" ");
-const tabs = ["Wochenplan", "Rezepte", "Einkaufsliste"];
+const tabs = ["Kalender", "Rezepte", "Einkaufsliste"];
 const modal = $("dialog");
 const now = new Date(),
   DAY = 86400000;
@@ -92,7 +92,104 @@ const photo = (id) => {
 };
 const meta = (r, showStars = true) =>
   `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>${showStars ? starSummary(r.id) : ""}`;
+let monthView = false,
+  focusDate = today;
+const calendarMonday = (day) =>
+  day - ((new Date(day * DAY).getUTCDay() + 6) % 7);
+const calendarLabel = (day) =>
+  new Date(day * DAY).toLocaleDateString("de-CH", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+function focusCalendar(day) {
+  focusDate = day;
+  week = calendarMonday(day);
+}
+function calendarHeader() {
+  const d = new Date(focusDate * DAY);
+  const title = monthView
+    ? monthName(d.getUTCMonth() + 1) + " " + d.getUTCFullYear()
+    : range();
+
+  return `<section class="cal-head" aria-label="Mahlzeitenkalender">
+    <div class="cal-top"><div><h1>Kalender</h1><div class="cal-sub">${monthView ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
+    <div class="cal-mode" role="group" aria-label="Ansicht">
+    <button data-a="weekly" aria-pressed="${!monthView}">Woche</button><button data-a="monthly" aria-pressed="${monthView}">Monat</button></div></div>
+    <div class="dates">
+    ${btn("prev", icon("prev"), monthView ? "Vorheriger Monat" : "Vorherige Woche")}
+    <label class="cal-title">${icon("calendar")}<b aria-live="polite">${title}</b><input type="date" id="jump-date" min="1900-01-01" max="2199-12-31" aria-label="Datum auswählen" value="${d.toISOString().slice(0, 10)}"></label>
+    ${btn("next", icon("next"), monthView ? "Nächster Monat" : "Nächste Woche")}
+    ${btn(week === monday && !monthView ? "today" : "now", "Heute", "Zum heutigen Gericht", "cal-now")}
+    </div>
+    ${monthView ? "" : '<div class="week-strip">' + days.map((day, i) => btn("jump:" + i, "<span>" + day.slice(0, 2) + "</span><b>" + date(i).getUTCDate() + "</b>", calendarLabel(week + i) + " · " + recipes[plan[i]].title, week + i === today ? "is-today" : week + i === focusDate ? "chosen" : "")).join("") + "</div>"}
+  </section>`;
+}
+function monthGrid() {
+  const d = new Date(focusDate * DAY),
+    yr = d.getUTCFullYear(),
+    m = d.getUTCMonth();
+  const start = Date.UTC(yr, m, 1) / DAY,
+    end = Date.UTC(yr, m + 1, 1) / DAY;
+  let html =
+    '<div class="month-grid">' +
+    days
+      .map((day) => '<div class="week-name">' + day.slice(0, 2) + "</div>")
+      .join("");
+  const menus = new Map();
+  for (let w = calendarMonday(start); w < end; w += 7) {
+    const season = new Date((w + 3) * DAY).getUTCMonth() + 1;
+    if (!menus.has(season)) menus.set(season, seasonalRecipes(season));
+    const ids = state[w]?.plan || weekDefaults(w, pref("ratings"));
+    ids.forEach((id, i) => {
+      const day = w + i;
+      const r = menus.get(season)[id] || recipes[id];
+      const number = new Date(day * DAY).getUTCDate();
+      const label =
+        calendarLabel(day) + " · " + r.title + " · " + r.min + " Min.";
+      const cls =
+        "month-meal" +
+        (day < start || day >= end ? " outside" : "") +
+        (day === today ? " is-today" : "") +
+        (day === focusDate ? " chosen" : "");
+      html += btn(
+        "calendarDay:" + day,
+        "<b>" +
+          number +
+          "</b>" +
+          photo(id) +
+          '<span class="dish-name">' +
+          r.title +
+          "</span>",
+        label,
+        cls,
+      );
+    });
+  }
+  return html + '</div><h2 class="week-caption">' + range() + "</h2>";
+}
+function moveMonth(offset) {
+  const d = new Date(focusDate * DAY);
+  const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1) / DAY;
+  const last =
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset + 1, 0) / DAY;
+  focusCalendar(Math.min(first + d.getUTCDate() - 1, last));
+}
+function jumpToMeal(i) {
+  const meal = $('[data-a="show:' + i + '"]');
+  meal.focus({ preventScroll: true });
+  meal.scrollIntoView({
+    block: "center",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
+
 function render() {
+  if (calendarMonday(focusDate) !== week)
+    focusDate = week === monday ? today : week + 3;
   monthCH = date(3).getUTCMonth() + 1;
   recipes = Object.fromEntries(
     [
@@ -131,7 +228,7 @@ function render() {
     <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
     ${view === 1 ? "" : week !== monday ? btn("now", "Heute", "Zur aktuellen Woche", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
   $("main").innerHTML =
-    heading +
+    (view === 0 ? calendarHeader() + (monthView ? monthGrid() : "") : heading) +
     toolbar() +
     (view === 1
       ? search() + seasonInfo(allRecipes().map((r) => r.id))
@@ -159,9 +256,10 @@ function row(id, i) {
   return `<article class="flex items-center ${active ? "today" : ""}">
     ${btn(
       "show:" + i,
-      photo(id) +
+      `<span class="date-tile"><span>${days[i].slice(0, 2)}</span><b>${date(i).getUTCDate()}</b></span>` +
+        photo(id) +
         `<span class="info min-w-0">
-    <span class="day flex items-center gap-2">${days[i]} <span>${fmt(i, "short")}</span>${active ? "<strong>Heute</strong>" : ""}</span>
+    <span class="day">${active ? "Heute" : days[i]}</span>
     <span class="title block">${r.title}</span>${meta(r)}</span>`,
       "",
       "meal flex-1 min-w-0",
@@ -240,7 +338,13 @@ function detail(id, i) {
   currentDay = i;
   const r = recipes[id];
   show(
-    '<div class="recipehead">' +
+    (i >= 0
+      ? '<div class="detail-date">' +
+        icon("calendar") +
+        calendarLabel(week + i) +
+        "</div>"
+      : "") +
+      '<div class="recipehead">' +
       photo(id) +
       "<div><h2>" +
       r.title +
@@ -375,7 +479,10 @@ function choose(i, id) {
   modal.close();
   view = 0;
   render();
-  $('[data-a="show:' + i + '"]')?.scrollIntoView({ block: "nearest" });
+  const changed = monthView
+    ? $('[data-a="calendarDay:' + (week + i) + '"]')
+    : $('[data-a="show:' + i + '"]');
+  changed?.scrollIntoView({ block: "nearest" });
 }
 modal.addEventListener("click", (event) => {
   if (event.target !== modal) return;
@@ -392,6 +499,14 @@ document.oninput = (e) => {
   if (e.target.closest(".filters")) results();
 };
 document.onchange = (e) => {
+  if (e.target.id === "jump-date") {
+    if (!e.target.value || !e.target.validity.valid) return;
+    const day = e.target.valueAsNumber / DAY;
+    focusCalendar(day);
+    render();
+    if (!monthView) jumpToMeal(day - week);
+    return;
+  }
   if (e.target.matches("[data-extra]")) {
     write("extra")[e.target.dataset.extra].done = e.target.checked;
     save("Einkauf");
@@ -410,6 +525,13 @@ document.onchange = (e) => {
   $('[data-index="' + idx + '"]')?.focus({ preventScroll: true });
 };
 document.onclick = (e) => {
+  if (e.target.id === "jump-date" && e.target.showPicker) {
+    try {
+      e.target.showPicker();
+      e.preventDefault();
+    } catch {}
+    return;
+  }
   const b = e.target.closest("button");
   if (!b?.dataset.a) return;
   const [action, value] = b.dataset.a.split(":"),
@@ -429,6 +551,7 @@ document.onclick = (e) => {
     case "close":
       return modal.close();
     case "show":
+      focusDate = week + n;
       return detail(plan[n], n);
     case "detail":
       return detail(n, -1);
@@ -449,6 +572,7 @@ document.onclick = (e) => {
     case "put":
       return choose(n, assigning);
     case "swap":
+      focusDate = week + n;
       target = n;
       show(
         "<h2>" +
@@ -481,23 +605,35 @@ document.onclick = (e) => {
     case "tab":
       view = n;
       break;
+    case "weekly":
+    case "monthly":
+      monthView = action === "monthly";
+      break;
+    case "calendarDay":
+      focusCalendar(n);
+      render();
+      return detail(plan[n - week], n - week);
+    case "jump":
+      focusDate = week + n;
+      render();
+      return jumpToMeal(n);
     case "today":
-      $(".today .meal").focus({ preventScroll: true });
-      $(".today").scrollIntoView({
-        block: "center",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
-      return;
+      focusDate = today;
+      render();
+      return jumpToMeal(today - week);
     case "prev":
-      week -= 7;
+    case "next": {
+      const delta = action === "prev" ? -1 : 1;
+      if (view === 0 && monthView) moveMonth(delta);
+      else focusCalendar(focusDate + 7 * delta);
       break;
-    case "next":
-      week += 7;
-      break;
+    }
     case "now":
-      week = monday;
+      focusCalendar(today);
+      if (view === 0 && !monthView) {
+        render();
+        return jumpToMeal(today - week);
+      }
       break;
     case "reset":
       if (!confirm("Diese Woche zurücksetzen und ihre Häkchen entfernen?"))
