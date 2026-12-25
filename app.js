@@ -1,5 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const paths = {
+  sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  week: "M3 5h18v14H3zM9 5v14m6-14v14",
   sparkle: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 19 12Q11 11 10 3ZM19 2v6m-3-3h6",
   history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2",
   gear: "M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1Z",
@@ -92,10 +94,19 @@ const photo = (id) => {
 };
 const meta = (r, showStars = true) =>
   `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>${showStars ? starSummary(r.id) : ""}`;
-let calendarMode =
-    new URLSearchParams(location.search).get("ansicht") === "monat"
-      ? "monthly"
-      : "weekly",
+const calendarRoutes = {
+  daily: "tag.html",
+  weekly: "index.html",
+  monthly: "monat.html",
+};
+function initialCalendarMode() {
+  const path = location.pathname.split("/").pop();
+  if (path === "tag.html") return "daily";
+  if (path === "monat.html") return "monthly";
+  const mode = new URLSearchParams(location.search).get("ansicht");
+  return mode === "monat" ? "monthly" : mode === "tag" ? "daily" : "weekly";
+}
+let calendarMode = initialCalendarMode(),
   focusDate = today;
 const calendarMonday = (day) =>
   day - ((new Date(day * DAY).getUTCDay() + 6) % 7);
@@ -126,9 +137,14 @@ function calendarHeader() {
         : range();
 
   return `<section class="cal-head" aria-label="Mahlzeitenkalender">
-    <div class="cal-top"><div><h1>Kalender</h1><div class="cal-sub">${calendarMode === "monthly" ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
-    <div class="cal-mode" role="group" aria-label="Ansicht">
-    <button data-a="daily" aria-pressed="${calendarMode === "daily"}">Tag</button><button data-a="weekly" aria-pressed="${calendarMode === "weekly"}">Woche</button><button data-a="monthly" aria-pressed="${calendarMode === "monthly"}">Monat</button></div></div>
+    <div class="cal-top"><h1>${{ daily: "Tagesansicht", weekly: "Wochenansicht", monthly: "Monatsansicht" }[calendarMode]}</h1><div class="cal-sub">${calendarMode === "monthly" ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
+    <div class="cal-mode" role="group" aria-label="Kalenderansicht">
+    ${Object.keys(calendarRoutes)
+      .map(
+        (mode) =>
+          `<button data-a="${mode}" aria-pressed="${calendarMode === mode}">${icon({ daily: "sun", weekly: "week", monthly: "calendar" }[mode])}${{ daily: "Tag", weekly: "Woche", monthly: "Monat" }[mode]}</button>`,
+      )
+      .join("")}</div>
     <div class="dates">
     ${btn("prev", icon("prev"), calendarMode === "monthly" ? "Vorheriger Monat" : calendarMode === "daily" ? "Vorheriger Tag" : "Vorherige Woche")}
     <label class="cal-title">${icon("calendar")}<b aria-live="polite">${title}</b><input type="date" id="jump-date" min="1900-01-01" max="2199-12-31" aria-label="Datum auswählen" value="${d.toISOString().slice(0, 10)}"></label>
@@ -664,6 +680,12 @@ document.onclick = (e) => {
     case "weekly":
     case "monthly":
       calendarMode = action;
+      if (
+        location.protocol.startsWith("http") &&
+        !location.hash &&
+        !location.search.includes("state=")
+      )
+        history.replaceState(null, "", calendarRoutes[action]);
       break;
     case "calendarDay":
       focusCalendar(n);

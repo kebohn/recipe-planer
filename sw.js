@@ -1,10 +1,13 @@
-const CACHE = "tischzeit-v10";
+const CACHE = "tischzeit-v11";
 const files = [
   "./",
   "index.html",
+  "tag.html",
+  "monat.html",
   "kalender.html",
   "style.css",
-  "plus.css",
+  "tischzeit-11.css",
+  "tischzeit-11.js",
   "manifest.webmanifest",
   "favicon.svg",
   "favicon.png",
@@ -12,11 +15,6 @@ const files = [
   "herbs.svg",
   "app192.png",
   "app512.png",
-  "app.js",
-  "plus.js",
-  "recipes.js",
-  "sync.js",
-  "season.js",
   "fonts/dm-sans.woff2",
   "fonts/fraunces.woff2",
   ...Array.from({ length: 13 }, (_, i) => "food" + i + ".webp"),

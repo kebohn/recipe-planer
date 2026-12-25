@@ -1,6 +1,6 @@
 # Tischzeit
 
-[Wochenplan öffnen](https://kebohn.github.io/recipe-planer/) · [Monatskalender öffnen](https://kebohn.github.io/recipe-planer/kalender.html)
+[Wochenplan öffnen](https://kebohn.github.io/recipe-planer/) · [Tagesansicht](https://kebohn.github.io/recipe-planer/tag.html) · [Monatsansicht](https://kebohn.github.io/recipe-planer/monat.html)
 
 Eine deutschsprachige Familienküche für vier Personen. Pro Tag ist ein Hauptgericht vorgesehen. Die Garzeiten sind Schätzungen. Mengen nach Appetit anpassen. Bilder sind KI-generierte Serviervorschläge.
 
@@ -59,3 +59,5 @@ Der Linkimport liest öffentliche strukturierte Rezeptdaten von unterstützten W
 Nach dem ersten vollständigen Laden über HTTPS lässt sich Tischzeit offline verwenden. In den Einstellungen den Offline-Status prüfen. Installation und Bildschirm-Wachfunktion hängen vom Browser ab. Darstellung und Verlauf bleiben auf dem Gerät. Rückgängig gilt für bis zu 20 Änderungen der laufenden Sitzung.
 
 Bei einer Veröffentlichung die Cache-Version in sw.js und plus.js gemeinsam erhöhen. Für den Test mit zwei Browserprofilen und simuliertem Sync-Server nach der Playwright-Installation zusätzlich `python tests/offline.py` ausführen.
+
+Die statischen Seiten für Tag und Monat sowie die versionierten Dateien für JavaScript und CSS entstehen mit `npm run pages`. Nach Änderungen an HTML, CSS oder JavaScript erneut ausführen und die erzeugten Dateien mit einchecken. Bei einem Versionswechsel die Namen der beiden Dateien in index.html und sw.js an die Cache-Version anpassen. Die Direktlinks und den Offline-Wechsel prüft `python tests/calendar_routes.py`.

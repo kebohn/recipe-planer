@@ -8,7 +8,8 @@
     "tailwindcss": "^4.3.5"
   },
   "scripts": {
-    "build": "tailwindcss -i ui.css -o style.css --minify"
+    "build": "tailwindcss -i ui.css -o style.css --minify && node build-pages.mjs",
+    "pages": "node build-pages.mjs"
   },
   "private": true
 }
