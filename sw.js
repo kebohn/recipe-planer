@@ -1,13 +1,14 @@
-const CACHE = "tischzeit-v12";
+const CACHE = "tischzeit-v13";
 const files = [
   "./",
   "index.html",
   "tag.html",
   "monat.html",
+  "anmelden.html",
   "kalender.html",
   "style.css",
-  "tischzeit-12.css",
-  "tischzeit-12.js",
+  "tischzeit-13.css",
+  "tischzeit-13.js",
   "manifest.webmanifest",
   "favicon.svg",
   "favicon.png",

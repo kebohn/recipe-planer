@@ -16,6 +16,7 @@ copyFileSync("plus.css", base + ".css");
 for (const [file, title] of [
   ["tag", "Tagesansicht"],
   ["monat", "Monatsansicht"],
+  ["anmelden", "GitHub-Anmeldung"],
 ]) {
   writeFileSync(
     file + ".html",

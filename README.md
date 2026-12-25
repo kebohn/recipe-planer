@@ -36,6 +36,8 @@ Die Markierung CH beschreibt das saisonale Schweizer Angebot inklusive Lagerware
 
 ## GitHub-Wiederherstellung für kebohn
 
+[GitHub-Anmeldung öffnen](https://kebohn.github.io/recipe-planer/anmelden.html). Die Webhook-Zustellung bleibt ausgeschaltet. Der Test `python tests/github_manifest.py` prüft das ausgehende Formular einschliesslich beider URL-Felder, ohne GitHub zu kontaktieren.
+
 Auf dem Gerät mit dem gewünschten Plan unter **Familienplan → Mit GitHub anmelden · kebohn** starten. Beim ersten Mal die private GitHub-App erstellen und die GitHub-Anmeldung autorisieren. Die Verknüpfung bezieht sich auf den in diesem Browser aktiven Plan. Bei lokalem Start wird dessen Stand als gemeinsamer Plan angelegt. Spätere Anmeldungen laden den zuerst verknüpften Plan. Die Kopplung weiterer Geräte per Einmalcode bleibt verfügbar.
 
 Der Server prüft die numerische GitHub-Konto-ID. Er speichert die Client-ID und das mit AES-GCM verschlüsselte Client-Secret in D1. Der dafür benötigte Schlüssel TISCHZEIT_CONFIG_KEY ist ein separates Server-Secret und muss bei späteren Deployments erhalten bleiben. Das GitHub-Zugriffstoken wird nur zur Identitätsprüfung verwendet. Die GitHub-Anmeldung stellt den Zugang wieder her und sichert keine Kopie der Daten auf GitHub. Eine Abmeldung bei GitHub trennt bereits verbundene Tischzeit-Geräte nicht.

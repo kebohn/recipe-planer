@@ -471,7 +471,9 @@ async function beginGitHub() {
       redirect_url: githubURL(),
       callback_urls: [githubURL()],
       public: false,
-      hook_attributes: { active: false },
+      // GitHub requires hook_attributes.url when the object is present,
+      // including when deliveries are disabled.
+      hook_attributes: { url: endpoint, active: false },
       default_permissions: {},
       default_events: [],
     });
@@ -561,4 +563,11 @@ async function finishGitHub() {
       "<h2>Anmeldung fehlgeschlagen</h2><p>Verwende das GitHub-Konto kebohn und bleibe im selben Browserfenster. Du kannst es unter «Familienplan» erneut versuchen.</p>",
     );
   }
+}
+
+// The direct sign-in page loads the current bundle even from a legacy PWA.
+// Registration still requires the user's explicit click and confirmation.
+if (location.pathname.endsWith("/anmelden.html") && !creating && !invite) {
+  history.replaceState(null, "", "./");
+  familyMenu();
 }
