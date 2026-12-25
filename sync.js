@@ -190,11 +190,7 @@ function merge(before, mine, remote) {
       delete output[w];
       continue;
     }
-    const start = Array.from(
-      { length: 7 },
-      (_, i) =>
-        (((((+w - Date.UTC(2026, 11, 21) / DAY) / 7) % 5) + 5) % 5) * 8 + i,
-    );
+    const start = weekDefaults(+w);
     const old = a?.plan || start;
     const next = (c?.plan || start).slice();
     b.plan.forEach((id, i) => {

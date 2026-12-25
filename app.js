@@ -70,6 +70,8 @@ function range() {
   );
 }
 const photo = (id) => {
+  if (id >= 40)
+    return `<span class="photo" style="background-image:url(food5.webp);background-size:306% 102%;background-position:${(id - 40) * 50}% 50%"></span>`;
   const n = id % 8;
   return `<span class="photo" style="background-image:url(food${Math.floor(id / 8)}.webp);background-position:${(n % 3) * 50}% ${Math.floor(n / 3) * 50}%"></span>`;
 };
@@ -79,7 +81,7 @@ function render() {
   monthCH = date(3).getUTCMonth() + 1;
   recipes = seasonalRecipes(monthCH);
   cycle = ((((week - Date.UTC(2026, 11, 21) / DAY) / 7) % 5) + 5) % 5;
-  base = days.map((_, i) => 8 * cycle + i);
+  base = weekDefaults(week);
   plan = state[week]?.plan || base;
   $("nav").innerHTML = tabs
     .map((t, i) =>
@@ -102,7 +104,9 @@ function render() {
     btn("next", icon("next"), "Nächste Woche") +
     "</div>";
   const context =
-    view === 1 ? "40 Gerichte" : "Woche " + (cycle + 1) + " von 5";
+    view === 1
+      ? recipes.length + " Gerichte"
+      : "Woche " + (cycle + 1) + " von 5";
   const heading = `<div class="heading flex flex-wrap items-center justify-between gap-3">
     <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
     ${view === 1 ? "" : week !== monday ? btn("now", "Diese Woche", "", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
@@ -152,20 +156,26 @@ function search() {
 }
 function results() {
   const root = modal.open ? modal : $("main");
-  const q = root.querySelector("input").value.trim().toLowerCase(),
+  const normalize = (s) =>
+    s
+      .toLowerCase()
+      .replaceAll("ß", "ss")
+      .replaceAll("karotten", "rüebli")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f\s-]/g, "");
+  const q = normalize(root.querySelector("input").value),
     f = root.querySelector("select").value;
   root.querySelector(".results").innerHTML =
-    recipes
+    [...recipes.slice(40), ...recipes.slice(0, 40)]
       .filter(
         (r) =>
           r.id !== plan[target] &&
           (f === "Alle" ||
             f === r.type ||
             (f === "Bis 20 Min." && r.min <= 20)) &&
-          [r.title, ...r.items.map((x) => x.name)]
-            .join(" ")
-            .toLowerCase()
-            .includes(q),
+          normalize(
+            [r.title, ...r.items.map((x) => x.name)].join(" "),
+          ).includes(q),
       )
       .map((r) => {
         const other = plan.indexOf(r.id);
@@ -215,6 +225,11 @@ function detail(id, i) {
       "<p class=caption>CH · In der Schweiz im " +
       monthName(monthCH) +
       " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
+      (id === 40
+        ? '<p>Mit etwa 450 g gekochten, abgetropften Linsen statt 200 g trockenen dauert der Salat rund 20 Minuten. Pfeffer aus dem Vorrat verwenden.</p><p>Nach dem <a style="text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat">Rezept von die Essperten</a>.</p>'
+        : id === 42
+          ? "<p>Etwa 15 Minuten Vorbereitung, den Rest übernimmt der Ofen.</p>"
+          : "") +
       "<h3>Zutaten für 4 Personen</h3>" +
       r.items
         .map(
@@ -241,12 +256,15 @@ const groups = [
   "Kühlregal & Eier",
   "Fleisch & Fisch",
   "Vorrat & Backwaren",
+  "Tiefkühlprodukte",
 ];
 function group(n) {
-  if (available(n, monthCH)) return 0;
+  if (n.includes("(TK")) return 4;
+  if (n === "Kürbiskerne") return 3;
+  if (available(n, monthCH) || /Fenchel|Knoblauch/.test(n)) return 0;
   if (/Poulet|Rind|filet/.test(n)) return 2;
   if (
-    /Käse|käse|Milch|Rahm|rahm|Ricotta|Mozzarella|Feta|Eier$|Joghurt|joghurt|Tofu|Hummus|frisch|Gnocchi/.test(
+    /Halloumi|Crème fraîche|Kuchenteig|Käse|käse|Milch|Rahm|rahm|Ricotta|Mozzarella|Feta|Eier$|Joghurt|joghurt|Tofu|Hummus|frisch|Gnocchi/.test(
       n,
     )
   )

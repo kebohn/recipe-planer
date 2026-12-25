@@ -41,4 +41,15 @@ with sync_playwright() as pw:
  assert p.locator("label").count()==count-1
  click("remaining");assert p.locator("input:checked").count()>0
  click("family");check();click("close")
+ click("tab:1")
+ for idx,term,ingredient in [(40,"Süßkartoffel-Linsensalat","Halloumi"),(41,"Kürbissuppe","Kürbiskerne"),(42,"Spinat Quiche","Kuchenteig")]:
+  p.fill("input[type=search]",term)
+  click("detail:"+str(idx));check()
+  assert ingredient in p.locator("dialog").inner_text()
+  click("assign:"+str(idx));click("put:"+str(idx-40))
+  click("show:"+str(idx-40));click("list:"+str(idx-40))
+  assert ingredient in p.locator("aside").inner_text()
+  click("tab:1")
+ p.reload()
+ assert p.evaluate("plan.slice(0,3)")==[40,41,42]
  print("OK")

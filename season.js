@@ -296,6 +296,17 @@ function seasonalRecipes(m) {
       1: "Rüebli raffeln und mit Orzo und 650 ml Wasser aufkochen. Nach Packungszeit unter Rühren garen. Die letzten 5 Minuten fein gewürfelte Tomaten zugeben.",
     });
   }
+  if (!available("Kürbis (gewürfelt)", m)) {
+    change(41, squash, "Kürbis (TK, gewürfelt)", null, {
+      0: "Zwiebel hacken, Kartoffeln und Rüebli schälen und in kleine Würfel schneiden. Die Zwiebel in Rapsöl glasig dünsten. Kartoffeln und Rüebli 2 Minuten mitdünsten und tiefgekühlten Kürbis zugeben.",
+    });
+  }
+  if (!available("Blattspinat", m)) {
+    change(42, "Blattspinat", "Blattspinat (TK)", null, {
+      0: "Ofen auf 200 °C Ober- und Unterhitze vorheizen. Zwiebel fein hacken und in Öl andünsten. Tiefgekühlten Spinat dazugeben und nach Packungsangabe vollständig erhitzen. Abtropfen lassen und gut ausdrücken.",
+    });
+    dishes[42].min = 55;
+  }
   return dishes;
 }
 

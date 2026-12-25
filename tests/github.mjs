@@ -17,7 +17,7 @@ const register={action:"github",step:"register",code}
 assert.equal((await call(register))[0],403)
 id=45978990
 assert.equal((await call(register))[1].client,"sample")
-const data={20000:{plan:[0,1,2,3,4,5,6],checks:{}}}
+const data={20000:{plan:[40,41,42,3,4,5,6],checks:{}}}
 await call({version:0,data})
 const login={action:"github",step:"login",code,verifier,bind:true}
 id=999

@@ -40,14 +40,21 @@ Penne mit Peperoni und Feta|20|320 Vollkornpenne,500 Peperoni,150 Feta,200 Passa
 Gemüsenudeln mit Ei|20|300 Eiernudeln,5x Eier,250 Rüebli,250 Zucchetti,150 Erbsen (TK),2t Sojasauce|Nudeln nach Packung kochen und abgiessen. / Gemüse raffeln und mit Erbsen in Öl 7 Minuten dünsten. / Verquirlte Eier dazugeben und unter Rühren vollständig stocken lassen. Nudeln und Sojasauce untermischen.
 Falafel-Pita mit Hummus|20|4x Vollkornpita,320 Falafel (frisch),150 Hummus,250 Gurke,300 Tomaten,100 Naturjoghurt|Falafel nach Packung durchgaren und zerteilen. / Gurke und Tomaten fein würfeln. Pitas erwärmen und aufschneiden. / Innen mit Hummus bestreichen, mit Gemüse und Falafel füllen und mit Joghurt garnieren.
 Spaghetti mit Rüebli und Linsen|20|320 Vollkornspaghetti,350 Linsen (gekocht),350 Rüebli,400 Passata,1t Oregano|Spaghetti nach Packung garen. / Rüebli fein raffeln und in Öl 5 Minuten dünsten. Passata, abgespülte Linsen und Oregano zugeben. / 10 Minuten köcheln, die Sauce teilweise pürieren und mit den abgetropften Spaghetti mischen.
+Süsskartoffel-Linsensalat mit Halloumi|35|200 Grüne Linsen (trocken),1x Fenchel,1x Zwiebel,2x Kleine Süsskartoffeln,2e Olivenöl,2e Balsamico-Essig,1x Knoblauchzehe,250 Halloumi|Die Linsen in Wasser nach Packungsangabe etwa 30 Minuten weich kochen. Abgiessen und kurz abspülen. Währenddessen die geschälten Süsskartoffeln klein würfeln. Fenchel ohne Strunk und Zwiebel in feine Streifen schneiden. / Das Gemüse in 1 EL Olivenöl anbraten. Mit Pfeffer und bis zu ½ TL Salz würzen. Zugedeckt bei kleiner Hitze in etwa 12–15 Minuten weich dünsten. Bei Bedarf etwas Wasser zugeben. / Halloumi würfeln und in einer zweiten Pfanne rundum goldbraun braten. Den fein gehackten Knoblauch mit Balsamico und dem übrigen Öl verrühren. Linsen und Gemüse darin wenden und lauwarm mit Halloumi anrichten.
+Kürbissuppe mit Crème fraîche und Kürbiskernen|30|800 Kürbis (gewürfelt),300 Kartoffeln,200 Rüebli,1x Zwiebel,2t Gemüsebouillon,150 Crème fraîche,30 Kürbiskerne|Zwiebel hacken. Kartoffeln und Rüebli schälen und wie den Kürbis in etwa 1,5 cm kleine Würfel schneiden. Zwiebel in etwas Rapsöl glasig dünsten. Gemüse dazugeben und 2 Minuten mitdünsten. / Bouillon in 900 ml heissem Wasser auflösen und dazugiessen. Zugedeckt 15–20 Minuten weich kochen. Währenddessen die Kürbiskerne in einer trockenen Pfanne kurz rösten. / Suppe fein pürieren, zwei Drittel der Crème fraîche einrühren und nach Bedarf etwas Wasser ergänzen. Mit dem Rest der Crème fraîche und den Kernen servieren. Für kleine Kinder die Kerne fein mahlen oder weglassen.
+Spinatquiche mit Käse|50|1x Kuchenteig (rund 32 cm),500 Blattspinat,1x Zwiebel,3x Eier,200m Halbrahm,100 Reibkäse,1p Muskatnuss|Ofen auf 200 °C Ober- und Unterhitze vorheizen. Zwiebel fein hacken und in etwas Öl andünsten. Gewaschenen Spinat nach und nach zugeben und zusammenfallen lassen. Gut abtropfen lassen, ausdrücken und grob hacken. / Ein rundes Blech von 28 cm mit Teig und Backpapier auslegen. Boden mit einer Gabel einstechen. Spinat und Zwiebel darauf verteilen. Eier mit Halbrahm, Reibkäse und einer Prise Muskat verquirlen und darübergiessen. / Auf der unteren Schiene 30–35 Minuten backen, bis der Guss auch in der Mitte fest und der Rand goldbraun ist. Vor dem Anschneiden kurz ruhen lassen.
 `
   .trim()
   .split("\n")
   .map((line, id) => {
     const [title, min, ingredients, steps] = line.split("|");
     const items = ingredients.split(",").map((s) => {
-      const [, q, u, name] = s.match(/^(\d+)([mxt]?) (.+)$/);
-      return { name, q: +q, unit: { m: "ml", t: "TL", x: "Stk." }[u] || "g" };
+      const [, q, u, name] = s.match(/^(\d+)([mxtep]?) (.+)$/);
+      return {
+        name,
+        q: +q,
+        unit: { m: "ml", t: "TL", x: "Stk.", e: "EL", p: "Prise" }[u] || "g",
+      };
     });
     const type = /Poulet|Rind/.test(ingredients)
       ? "Fleisch"
@@ -56,3 +63,15 @@ Spaghetti mit Rüebli und Linsen|20|320 Vollkornspaghetti,350 Linsen (gekocht),3
         : "Vegetarisch";
     return { id, title, min: +min, type, items, steps: steps.split(" / ") };
   });
+
+// Keep existing IDs and saved plans stable. Calendar months follow Thursday.
+function weekDefaults(mondayNumber) {
+  const cycle =
+    ((((mondayNumber - Date.UTC(2026, 11, 21) / 86400000) / 7) % 5) + 5) % 5;
+  const month = new Date((mondayNumber + 3) * 86400000).getUTCMonth() + 1;
+  const ids = Array.from({ length: 7 }, (_, i) => 8 * cycle + i);
+  if (cycle === 1 && available("Fenchel", month)) ids[6] = 40;
+  if (cycle === 3 && available("Kürbis (gewürfelt)", month)) ids[5] = 41;
+  if (cycle === 2) ids[6] = 42;
+  return ids;
+}

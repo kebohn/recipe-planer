@@ -20,7 +20,7 @@ function valid(
         Array.isArray(w.plan) &&
         w.plan.length === 7 &&
         new Set(w.plan).size === 7 &&
-        w.plan.every((x) => Number.isInteger(x) && x >= 0 && x < 40) &&
+        w.plan.every((x) => Number.isInteger(x) && x >= 0 && x < 43) &&
         w.checks &&
         typeof w.checks === "object" &&
         !Array.isArray(w.checks) &&
