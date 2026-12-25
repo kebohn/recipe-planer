@@ -26,3 +26,9 @@ Den kopierten Link einmal in jedem gewünschten Browser öffnen. Der Zugang wird
 Die aktive App prüft alle fünf Sekunden und beim Zurückkehren auf Änderungen. Bei Verbindungsproblemen die Seite bis zur Bestätigung «Synchronisiert» offen lassen. Die gemeinsame Datenbank enthält Wochen, Rezeptnummern und Einkaufshäkchen. Der Familienlink ist ein Bearbeitungsschlüssel. Die App sendet ihn über HTTPS im POST-Body. Die Datenbank speichert den Schlüssel als SHA-256-Hash und den Plan als JSON.
 
 Der Datendienst läuft separat unter https://tischzeit-sync-kb.awareforge34.chatgpt.site mit Cloudflare D1. Unter backend/ liegen der Request-Handler und das SQL-Schema als Referenz. Der Worker übergibt POST /plan an sync(request, env.DB). Änderungen am Backend separat deployen. Ein Versionsvergleich schützt vor veralteten Schreibzugriffen. Die App führt unabhängige Änderungen zusammen. Bei einer erneuten Änderung desselben Tages hat der zuletzt gespeicherte Tausch Vorrang. Bei widersprüchlichen Doppelbelegungen erscheint eine Meldung.
+
+## Schweizer Saison
+
+Die 35 Planplätze und fünf Austauschgerichte behalten ihre IDs. Die Rezepte in season.js variieren je nach Monat des Donnerstags der angezeigten Woche. Beide Geräte verwenden dadurch dieselben Zutaten. Alte Häkchen bleiben bei identischen Zutaten erhalten. Ausgetauschte Zutaten starten offen.
+
+Die Markierung CH beschreibt das saisonale Schweizer Angebot inklusive Lagerware gemäss [Saisonkalender Swissmilk 2025](https://api.swissmilk.ch/wp-content/uploads/2025/03/DE_SM_Saisonkalender2025_Final.pdf). Sie gibt keine Garantie für Herkunft, Freilandanbau oder Bestand im Laden. Die Bilder illustrieren die Grundrezepte. Mit `node tests/season.cjs` werden alle 40 Rezepte für jeden Monat geprüft.

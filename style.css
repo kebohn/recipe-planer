@@ -702,3 +702,33 @@ ol {
     display: none;
   }
 }
+.season {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #edf2e6;
+  font-size: 14px;
+}
+.season summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.season a {
+  color: var(--green);
+}
+.swiss {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2b6548;
+  background: var(--mint);
+  padding: 1px 5px;
+  border-radius: 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+@media print {
+  .season {
+    display: none;
+  }
+}

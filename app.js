@@ -72,6 +72,8 @@ const photo = (id) => {
 const meta = (r) =>
   `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>`;
 function render() {
+  monthCH = date(3).getUTCMonth() + 1;
+  recipes = seasonalRecipes(monthCH);
   cycle = ((((week - Date.UTC(2026, 11, 21) / DAY) / 7) % 5) + 5) % 5;
   base = days.map((_, i) => 8 * cycle + i);
   plan = state[week]?.plan || base;
@@ -95,9 +97,9 @@ function render() {
     (week !== monday ? btn("now", "Heute") : "");
   $("main").innerHTML =
     view === 1
-      ? `<h1>Rezepte</h1>${search()}`
+      ? `<h1>Rezepte</h1>${seasonInfo(recipes.map((r) => r.id))}${search()}`
       : `<div class="heading"><div><div class="eyebrow">Woche ${cycle + 1} von 5 <span class="dots">${[0, 1, 2, 3, 4].map((i) => '<em class="' + (i === cycle ? "active" : "") + '"></em>').join("")}</span></div><h1>${tabs[view]}</h1></div><div class="dates">${controls}</div></div>
- <div class="${view ? "full" : "layout"}">${view ? "" : "<section>" + plan.map(row).join("") + (plan.some((x, i) => x !== base[i]) ? btn("reset", "Standardwoche wiederherstellen") : "") + "</section>"}<aside></aside></div>`;
+ ${seasonInfo(plan)}<div class="${view ? "full" : "layout"}">${view ? "" : "<section>" + plan.map(row).join("") + (plan.some((x, i) => x !== base[i]) ? btn("reset", "Standardwoche wiederherstellen") : "") + "</section>"}<aside></aside></div>`;
   if (view === 1) {
     target = -1;
     results();
@@ -159,12 +161,18 @@ function detail(id, i) {
       r.title +
       "</h2>" +
       meta(r) +
+      "<p>CH · In der Schweiz im " +
+      monthName(monthCH) +
+      " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
       "<h3>Zutaten für 4 Personen</h3>" +
       r.items
         .map(
           (x) =>
             '<div class="ingredient">' +
+            "<span>" +
             x.name +
+            mark(x.name) +
+            "</span>" +
             "<b>" +
             x.q +
             " " +
@@ -192,6 +200,7 @@ const groups = [
   "Vorrat & Backwaren",
 ];
 function group(n) {
+  if (available(n, monthCH)) return 0;
   if (/Poulet|Rind|filet/.test(n)) return 2;
   if (
     /Käse|käse|Milch|Rahm|rahm|Ricotta|Mozzarella|Feta|Eier$|Joghurt|joghurt|Tofu|Hummus|frisch|Gnocchi/.test(
@@ -232,7 +241,7 @@ function shopping() {
        complete = !left.length;
      return (
        (rows[idx - 1]?.g !== g ? "<h4>" + groups[g] + "</h4>" : "") +
-       `<label><input type="checkbox" data-index="${idx}" ${complete ? "checked" : ""}><span>${name}${!complete && left.length !== parts.length ? " (Rest)" : ""}</span><b>${(complete ? parts : left).reduce((s, p) => s + p.q, 0)} ${unit}</b></label>`
+       `<label><input type="checkbox" data-index="${idx}" ${complete ? "checked" : ""}><span>${name}${mark(name)}${!complete && left.length !== parts.length ? " (Rest)" : ""}</span><b>${(complete ? parts : left).reduce((s, p) => s + p.q, 0)} ${unit}</b></label>`
      );
    })
    .join(

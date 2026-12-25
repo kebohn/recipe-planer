@@ -1,5 +1,5 @@
 // Menge ohne Einheit = Gramm, m = ml, x = Stück, t = TL
-const recipes = `
+const baseRecipes = `
 Penne mit Linsenbolognese|25|320 Vollkornpenne,150 Rote Linsen,250 Rüebli,500 Passata,1x Zwiebel,1t Oregano|Zwiebel fein würfeln und Rüebli raffeln. Beides in Öl andünsten. / Linsen abspülen, mit Passata, Oregano und 400 ml Wasser zugeben. 15–20 Minuten weich köcheln, bei Bedarf Wasser ergänzen. / Parallel Penne nach Packung kochen, abgiessen und mit der Sauce mischen.
 Poulet mit Broccoli und Reis|25|260 Basmatireis,400 Pouletbrust,500 Broccoli,150 Rüebli,100m Halbrahm|Reis nach Packung garen. Broccoli in kleine Röschen und Rüebli in dünne Scheiben schneiden. / Poulet klein würfeln und in Öl rundum anbraten. Gemüse und 100 ml Wasser zugeben. / Zugedeckt 10 Minuten dünsten, bis das Poulet durchgegart ist. Rahm kurz mitköcheln und mit Reis servieren.
 Kartoffel-Spinat-Tortilla|30|700 Kartoffeln,300 Blattspinat,7x Eier,80 Reibkäse,250 Tomaten|Kartoffeln in dünne Scheiben schneiden und 8 Minuten vorkochen. Abgiessen. / Spinat in einer grossen geölten Pfanne zusammenfallen lassen. Kartoffeln untermischen. / Eier mit Käse verquirlen und darübergiessen. Zugedeckt bei kleiner Hitze 12–15 Minuten vollständig stocken lassen. Mit klein geschnittenen Tomaten servieren.
