@@ -1,0 +1,14 @@
+{
+  "name": "tischzeit",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "scripts": {
+    "build": "tailwindcss -i ui.css -o style.css --minify"
+  },
+  "private": true
+}

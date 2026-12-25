@@ -34,4 +34,11 @@ with sync_playwright() as pw:
  p.fill('input[type=search]','falafel')
  click('detail:38');click('assign:38');click('put:2')
  assert p.evaluate('plan[2]')==38
+ click("today");p.wait_for_function("document.activeElement.closest('.today')")
+ click("tab:2");click("day:-1");click("remaining")
+ count=p.locator("label").count()
+ p.locator("label").first.click()
+ assert p.locator("label").count()==count-1
+ click("remaining");assert p.locator("input:checked").count()>0
+ click("family");check();click("close")
  print("OK")

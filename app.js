@@ -1,5 +1,9 @@
 const $ = (s) => document.querySelector(s);
 const paths = {
+  leaf: "M20 3C17 6 3 2 4 14c.5 8 19 10 16-11ZM2 22l13-13",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
+  down: "M6 9l6 6 6-6",
+
   calendar:
     "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1",
   book: "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
@@ -87,19 +91,38 @@ function render() {
       ),
     )
     .join("");
-  $(".family").innerHTML = icon("people") + "4 Personen";
+  $("nav .on").setAttribute("aria-current", "page");
+  $("main").dataset.view = view;
   const controls =
+    '<div class="dates flex items-center justify-between">' +
     btn("prev", icon("prev"), "Vorherige Woche") +
     "<b>" +
     range() +
     "</b>" +
     btn("next", icon("next"), "Nächste Woche") +
-    (week !== monday ? btn("now", "Heute") : "");
+    "</div>";
+  const context =
+    view === 1 ? "40 Gerichte" : "Woche " + (cycle + 1) + " von 5";
+  const heading = `<div class="heading flex flex-wrap items-center justify-between gap-3">
+    <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
+    ${view === 1 ? "" : week !== monday ? btn("now", "Diese Woche", "", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
   $("main").innerHTML =
-    view === 1
-      ? `<h1>Rezepte</h1>${seasonInfo(recipes.map((r) => r.id))}${search()}`
-      : `<div class="heading"><div><div class="eyebrow">Woche ${cycle + 1} von 5 <span class="dots">${[0, 1, 2, 3, 4].map((i) => '<em class="' + (i === cycle ? "active" : "") + '"></em>').join("")}</span></div><h1>${tabs[view]}</h1></div><div class="dates">${controls}</div></div>
- ${seasonInfo(plan)}<div class="${view ? "full" : "layout"}">${view ? "" : "<section>" + plan.map(row).join("") + (plan.some((x, i) => x !== base[i]) ? btn("reset", "Standardwoche wiederherstellen") : "") + "</section>"}<aside></aside></div>`;
+    heading +
+    (view === 1
+      ? search() + seasonInfo(recipes.map((r) => r.id))
+      : `<div class="${view ? "full mx-auto" : "layout grid items-start gap-7 lg:grid-cols-[minmax(0,1.7fr)_minmax(360px,1fr)]"}">
+    ${
+      view
+        ? ""
+        : '<section class="grid min-w-0 gap-3">' +
+          plan.map(row).join("") +
+          (plan.some((x, i) => x !== base[i])
+            ? btn("reset", "Standardwoche wiederherstellen")
+            : "") +
+          "</section>"
+    }
+    <aside class="${view ? "" : "hidden lg:block lg:sticky lg:top-5"}"></aside>
+    </div>` + seasonInfo(plan));
   if (view === 1) {
     target = -1;
     results();
@@ -108,10 +131,24 @@ function render() {
 function row(id, i) {
   const r = recipes[id],
     active = week + i === today;
-  return `<article class="${active ? "today" : ""}">${btn("show:" + i, `<span class="day">${days[i]}<span>${active ? "Heute" : fmt(i, "short")}</span></span>${photo(id)}<span class="info">${r.title}${meta(r)}</span>`, "", "meal")}${btn("swap:" + i, icon("swap"), "Rezept tauschen für " + days[i], "swap")}</article>`;
+  return `<article class="flex items-center ${active ? "today" : ""}">
+    ${btn(
+      "show:" + i,
+      photo(id) +
+        `<span class="info min-w-0">
+    <span class="day flex items-center gap-2">${days[i]} <span>${fmt(i, "short")}</span>${active ? "<strong>Heute</strong>" : ""}</span>
+    <span class="title block">${r.title}</span>${meta(r)}</span>`,
+      "",
+      "meal flex-1 min-w-0",
+    )}
+    ${btn("swap:" + i, icon("swap") + '<span class="hidden xl:inline">Tauschen</span>', "Rezept tauschen für " + days[i], "swap")}</article>`;
 }
 function search() {
-  return '<div class="filters"><input type="search" placeholder="Rezept oder Zutat suchen" aria-label="Rezept oder Zutat"><select aria-label="Kategorie"><option>Alle</option><option>Vegetarisch</option><option>Fisch</option><option>Fleisch</option><option>Bis 20 Min.</option></select></div><div class="results"></div>';
+  return (
+    '<div class="filters flex gap-2 items-center"><div class="relative flex-1 min-w-0">' +
+    icon("search") +
+    '<input type="search" placeholder="Rezept oder Zutat" aria-label="Rezept oder Zutat"></div><select aria-label="Kategorie"><option>Alle</option><option>Vegetarisch</option><option>Fisch</option><option>Fleisch</option><option>Bis 20 Min.</option></select></div><div class="results grid gap-3"></div>'
+  );
 }
 function results() {
   const root = modal.open ? modal : $("main");
@@ -150,18 +187,32 @@ function results() {
 }
 function show(html) {
   modal.innerHTML = btn("close", icon("close"), "Schliessen", "close") + html;
+  modal.setAttribute(
+    "aria-label",
+    modal.querySelector("h2")?.textContent || "Details",
+  );
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
 function detail(id, i) {
   const r = recipes[id];
   show(
-    photo(id) +
-      "<h2>" +
+    '<div class="recipehead">' +
+      photo(id) +
+      "<div><h2>" +
       r.title +
       "</h2>" +
       meta(r) +
-      "<p>CH · In der Schweiz im " +
+      "</div></div>" +
+      (i >= 0
+        ? btn(
+            "list:" + i,
+            icon("bag") + "Einkauf für " + days[i],
+            "",
+            "primary",
+          ) + btn("swap:" + i, icon("swap") + "Rezept tauschen")
+        : btn("assign:" + id, "In Wochenplan aufnehmen", "", "primary")) +
+      "<p class=caption>CH · In der Schweiz im " +
       monthName(monthCH) +
       " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
       "<h3>Zutaten für 4 Personen</h3>" +
@@ -182,15 +233,7 @@ function detail(id, i) {
         .join("") +
       "<p>Aus dem Vorrat nach Bedarf Rapsöl, wenig Salz und Wasser. Bei Konserven gilt das Abtropfgewicht.</p><h3>Zubereitung</h3><ol>" +
       r.steps.map((s) => "<li>" + s + "</li>").join("") +
-      "</ol><p>Für kleine Kinder weich garen, passend klein schneiden und runde Hülsenfrüchte zerdrücken. Am Tisch individuell nachwürzen.</p>" +
-      (i >= 0
-        ? btn(
-            "list:" + i,
-            icon("bag") + "Einkauf für " + days[i],
-            "",
-            "primary",
-          ) + btn("swap:" + i, icon("swap") + "Tauschen")
-        : btn("assign:" + id, "In Wochenplan aufnehmen", "", "primary")),
+      "</ol><p>Für kleine Kinder weich garen, passend klein schneiden und runde Hülsenfrüchte zerdrücken. Am Tisch individuell nachwürzen.</p>",
   );
 }
 const groups = [
@@ -214,7 +257,8 @@ function group(n) {
     ? 0
     : 3;
 }
-let rows = [];
+let rows = [],
+  openOnly = false;
 function shopping() {
   const items = new Map(),
     checks = state[week]?.checks || {};
@@ -231,23 +275,33 @@ function shopping() {
     (a, b) => a.g - b.g || a.name.localeCompare(b.name, "de"),
   );
   const done = rows.filter((x) => x.parts.every((p) => p.done)).length;
+  let lastGroup = -1;
   $("aside").innerHTML =
-    `<div class="shophead"><h2>${icon("bag")} Einkaufsliste</h2>${btn("print", icon("print"), "Liste drucken")}</div>
- <div class="pills">${["Woche", ...days.map((d) => d.slice(0, 2))].map((s, i) => btn("day:" + (i - 1), s, "", i - 1 === selected ? "on" : "")).join("")}</div>
+    `<div class="panel"><div class="shophead"><h2>${icon("bag")} ${view ? (done === rows.length ? "Alles eingekauft" : "Noch " + (rows.length - done) + " Artikel") : "Einkaufsliste"}</h2><div class="flex items-center gap-1">${btn("remaining", openOnly ? "Alle" : "Offene", openOnly ? "Alle anzeigen" : "Nur offene Artikel", openOnly ? "active-filter" : "")}${btn("print", icon("print"), "Liste drucken")}</div></div>
+ <div class="pills flex items-center">${["Woche", ...days.map((d) => d.slice(0, 2))].map((s, i) => btn("day:" + (i - 1), s, "", i - 1 === selected ? "on" : "")).join("")}</div>
  <div class="summary">${selected < 0 ? "Ganze Woche" : days[selected] + " · " + recipes[plan[selected]].title}</div>
- <div class="progress"><progress value="${done}" max="${rows.length}"></progress>${done} / ${rows.length}</div><div class="scroll">${rows
+ <div class="progress flex items-center gap-3"><progress value="${done}" max="${rows.length}"></progress>${done} / ${rows.length}</div></div><div class="scroll">${rows
    .map(({ name, unit, parts, g }, idx) => {
      const left = parts.filter((p) => !p.done),
        complete = !left.length;
+     if (openOnly && complete) return "";
+     const newGroup = g !== lastGroup;
+     lastGroup = g;
      return (
-       (rows[idx - 1]?.g !== g ? "<h4>" + groups[g] + "</h4>" : "") +
+       (newGroup ? "<h4>" + groups[g] + "</h4>" : "") +
        `<label><input type="checkbox" data-index="${idx}" ${complete ? "checked" : ""}><span>${name}${mark(name)}${!complete && left.length !== parts.length ? " (Rest)" : ""}</span><b>${(complete ? parts : left).reduce((s, p) => s + p.q, 0)} ${unit}</b></label>`
      );
    })
    .join(
      "",
-   )}<p>Vorrat prüfen · Rapsöl und Salz</p></div>${view ? "" : btn("tab:2", "Ganze Liste öffnen " + icon("next"), "", "primary")}`;
+   )}${openOnly && done === rows.length ? "<p>Alles abgehakt. Über «Alle» kannst du deine Einkäufe prüfen.</p>" : ""}<p>Vorrat prüfen · Rapsöl und Salz</p></div>${view ? "" : btn("tab:2", "Ganze Liste öffnen " + icon("next"), "", "primary")}`;
+  document
+    .querySelectorAll(".pills button")
+    .forEach((el, i) =>
+      el.setAttribute("aria-pressed", String(i - 1 === selected)),
+    );
 }
+
 function choose(i, id) {
   const next = plan.slice(),
     other = next.indexOf(id);
@@ -261,7 +315,19 @@ function choose(i, id) {
   modal.close();
   view = 0;
   render();
+  $('[data-a="show:' + i + '"]')?.scrollIntoView({ block: "nearest" });
 }
+modal.addEventListener("click", (event) => {
+  if (event.target !== modal) return;
+  const box = modal.getBoundingClientRect();
+  if (
+    event.clientX < box.left ||
+    event.clientX > box.right ||
+    event.clientY < box.top ||
+    event.clientY > box.bottom
+  )
+    modal.close();
+});
 document.oninput = (e) => {
   if (e.target.closest(".filters")) results();
 };
@@ -275,7 +341,7 @@ document.onchange = (e) => {
   save();
   shopping();
   $(".scroll").scrollTop = scroll;
-  $('[data-index="' + idx + '"]').focus({ preventScroll: true });
+  $('[data-index="' + idx + '"]')?.focus({ preventScroll: true });
 };
 document.onclick = (e) => {
   const b = e.target.closest("button");
@@ -328,8 +394,15 @@ document.onclick = (e) => {
       return results();
     case "choose":
       return choose(target, n);
+    case "remaining":
+      openOnly = !openOnly;
+      shopping();
+      if (view === 2) $("aside").scrollIntoView({ block: "start" });
+      return;
     case "day":
       selected = n;
+      if (view === 2 && $("aside").getBoundingClientRect().top < 0)
+        $("aside").scrollIntoView({ block: "start" });
       return shopping();
     case "print":
       return window.print();
@@ -341,6 +414,15 @@ document.onclick = (e) => {
     case "tab":
       view = n;
       break;
+    case "today":
+      $(".today .meal").focus({ preventScroll: true });
+      $(".today").scrollIntoView({
+        block: "center",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      return;
     case "prev":
       week -= 7;
       break;

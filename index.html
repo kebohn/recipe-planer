@@ -3,7 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fcfbf7" />
     <title>Tischzeit · Familienküche</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="recipes.js"></script>
@@ -13,7 +17,7 @@
   </head>
   <body>
     <header>
-      <div class="wrap">
+      <div class="wrap mx-auto w-full max-w-[1216px] px-4 sm:px-7 lg:px-10">
         <div class="brand">
           <svg viewBox="0 0 52 50" width="46" aria-hidden="true">
             <path fill="#f06443" d="M25 12C-5 2-4 49 24 48C56 51 58 2 25 12" />
@@ -30,15 +34,20 @@
             /></svg
           >Tischzeit
         </div>
-        <nav></nav>
-        <div class="family"></div>
+        <nav
+          aria-label="Hauptnavigation"
+          class="flex items-center justify-evenly"
+        ></nav>
+        <div id="sharing"></div>
       </div>
     </header>
-    <div class="wrap" id="sharing"></div>
-    <main class="wrap"></main>
-    <footer class="wrap">
+
+    <main
+      class="wrap mx-auto w-full max-w-[1216px] px-4 sm:px-7 lg:px-10"
+    ></main>
+    <footer class="wrap mx-auto w-full max-w-[1216px] px-4 sm:px-7 lg:px-10">
       Tischzeit · Änderungen bleiben in diesem Browser.
     </footer>
-    <dialog aria-label="Rezept"></dialog>
+    <dialog aria-label="Details"></dialog>
   </body>
 </html>

@@ -11,7 +11,7 @@ Eine deutschsprachige Familienküche für vier Personen. Pro Tag ist ein Hauptge
 
 ## Entwicklung
 
-Statische Dateien ohne Build. Lokal mit `python3 -m http.server 8000` starten. GitHub Pages veröffentlicht den Root des Branches `gh-pages`. Nach Änderungen an main den geprüften Stand auch nach gh-pages übertragen.
+Die statische App enthält das fertig kompilierte Tailwind CSS 4. Für Designänderungen `npm ci` ausführen, ui.css oder die Klassen in HTML und JS bearbeiten und mit `npm run build` style.css neu erzeugen. Beide CSS-Dateien einchecken. Die variablen Schriften DM Sans und Fraunces werden lokal aus fonts geladen. Lokal mit `python3 -m http.server 8000` starten. GitHub Pages veröffentlicht den Root des Branches `gh-pages`. Nach Änderungen an main den geprüften Stand auch nach gh-pages übertragen.
 
 In recipes.js enthält jede Gruppe von acht Rezepten sieben geplante Gerichte und eine Alternative. Die Bilder food0.webp bis food4.webp enthalten jeweils ein Raster mit drei Spalten und drei Zeilen in derselben Reihenfolge. Die letzte Bildzelle ist ungenutzt. Für eine korrekte Summierung gleiche Zutaten immer mit identischem Namen und Einheit eintragen.
 

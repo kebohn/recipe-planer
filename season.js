@@ -310,5 +310,5 @@ function seasonInfo(ids) {
     )
     .slice(0, 4)
     .map((n) => n.split(" (")[0]);
-  return `<details class="season"><summary>Schweizer Saison im ${monthName(monthCH)} · ${names.join(", ")}</summary><p>CH markiert Zutaten, die in diesem Monat in der Schweiz Saison haben, einschliesslich Lagerware. Achte beim Einkauf zusätzlich auf die Herkunft aus deiner Region. Für die ganze Woche zählt der Donnerstag. Die Fotos zeigen die Grundrezepte.</p><a href="https://api.swissmilk.ch/wp-content/uploads/2025/03/DE_SM_Saisonkalender2025_Final.pdf" target="_blank" rel="noopener noreferrer">Saisonkalender von Swissmilk (PDF)</a></details>`;
+  return `<details class="season"><summary>${icon("leaf")}<span>Schweizer Saison im ${monthName(monthCH)}</span>${icon("down")}</summary><p><b>${names.join(", ")}</b></p><p>CH markiert Zutaten, die in diesem Monat in der Schweiz Saison haben, einschliesslich Lagerware. Achte beim Einkauf zusätzlich auf die Herkunft aus deiner Region. Für die ganze Woche zählt der Donnerstag. Die Fotos zeigen die Grundrezepte.</p><a href="https://api.swissmilk.ch/wp-content/uploads/2025/03/DE_SM_Saisonkalender2025_Final.pdf" target="_blank" rel="noopener noreferrer">Saisonkalender von Swissmilk (PDF)</a></details>`;
 }

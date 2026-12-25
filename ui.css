@@ -1,0 +1,563 @@
+@import "tailwindcss" source(none);
+@source "./index.html";
+@source "./app.js";
+@source "./sync.js";
+@source "./season.js";
+
+@font-face {
+  font-family: DM;
+  src: url(fonts/dm-sans.woff2) format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url(fonts/fraunces.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@theme {
+  --font-sans: DM, system-ui, sans-serif;
+  --font-serif: Fraunces, Georgia, serif;
+  --color-forest: #195942;
+  --color-ink: #19392f;
+  --color-moss: #e4f1e7;
+  --color-line: #e1e6de;
+  --color-muted: #5c7067;
+  --color-paper: #f8f9f4;
+}
+@layer base {
+  html {
+    @apply bg-paper text-ink font-sans antialiased;
+    scroll-padding-bottom: 100px;
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  h1,
+  h2,
+  .brand {
+    @apply font-serif font-semibold tracking-[-.04em] leading-[1.12];
+  }
+  h1 {
+    @apply text-[2rem] sm:text-[2.6rem] lg:text-[3rem];
+  }
+  h2 {
+    @apply text-[1.55rem] sm:text-[1.8rem];
+  }
+  h3 {
+    @apply font-bold text-lg mt-6 mb-2;
+  }
+  h4 {
+    @apply font-bold text-xs uppercase tracking-[.11em] text-forest mt-6 mb-1;
+  }
+  svg {
+    @apply shrink-0;
+  }
+  button,
+  summary,
+  label,
+  select {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    @apply flex justify-center items-center gap-2 min-h-11 font-semibold text-sm rounded-xl transition-colors;
+    color: inherit;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  :focus-visible {
+    outline: 3px solid #db8631;
+    outline-offset: 2px;
+  }
+  input[type="search"],
+  select,
+  #paircode {
+    @apply rounded-xl bg-white border border-line w-full px-3 h-12 text-base;
+  }
+  p {
+    @apply text-muted text-sm leading-relaxed my-3;
+  }
+  @media (min-width: 48rem) {
+    body {
+      padding-bottom: 0;
+    }
+  }
+}
+@layer components {
+  header {
+    @apply bg-white border-b border-line;
+  }
+  header .wrap {
+    @apply flex items-center justify-between min-h-16 md:min-h-20;
+  }
+  .brand {
+    @apply flex items-center gap-2 text-[1.55rem] sm:text-3xl;
+  }
+  .brand svg {
+    @apply w-9 sm:w-11;
+  }
+  nav {
+    @apply fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line md:relative md:border-0 md:gap-1;
+    padding: 7px 4px calc(7px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px #17382708;
+  }
+  nav button {
+    @apply flex-1 flex-col gap-1 text-[.78rem] leading-tight text-muted min-h-14 md:text-sm md:flex-row md:flex-none md:gap-2 md:min-h-11 md:px-4;
+  }
+  nav .on {
+    @apply text-forest font-bold;
+  }
+  nav svg {
+    @apply w-6 h-6 md:size-5;
+  }
+  nav .on svg {
+    @apply bg-moss rounded-2xl w-14 h-8 py-1 md:size-5 md:py-0;
+  }
+  @media (min-width: 48rem) {
+    nav {
+      padding: 0;
+      box-shadow: none;
+    }
+    nav .on {
+      background: var(--color-moss);
+    }
+  }
+  #sharing {
+    @apply flex flex-col items-end;
+  }
+  #sharing button {
+    @apply bg-moss text-forest px-3 rounded-full sm:px-4;
+  }
+  #sharing span:not(:empty) {
+    @apply text-muted text-xs text-right max-w-36 sm:max-w-56 py-1;
+  }
+  #sharing span:empty {
+    display: none;
+  }
+  .heading {
+    @apply mt-6 mb-5 md:my-8;
+  }
+  .context {
+    @apply mt-1 text-sm font-medium text-muted;
+  }
+  .context svg {
+    @apply size-4;
+  }
+  .context span {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .dates {
+    @apply bg-white border border-line rounded-2xl w-full p-1 sm:w-auto sm:gap-5;
+  }
+  .dates button {
+    @apply size-11 text-forest;
+  }
+  .dates b {
+    @apply text-[.94rem] font-semibold sm:text-base;
+  }
+  .now {
+    @apply px-3 text-forest bg-moss sm:ml-auto;
+  }
+  article,
+  aside,
+  .result {
+    @apply rounded-[1.25rem] bg-white border border-line;
+    box-shadow: 0 2px 6px #24382704;
+  }
+  article {
+    @apply pr-2 sm:pr-5 gap-1 sm:gap-2;
+  }
+  article.today {
+    @apply border-forest bg-[#f0f8ef];
+    box-shadow: inset 0 0 0 1px var(--color-forest);
+  }
+  .meal,
+  .result {
+    @apply p-2.5 gap-3 justify-start text-left sm:p-3 sm:gap-5 rounded-2xl;
+  }
+  .meal {
+    @apply pr-0;
+  }
+  .photo {
+    @apply block shrink-0 rounded-[.85rem] bg-moss size-[5.25rem] sm:size-[6.5rem];
+    background-size: 312% 312%;
+  }
+  .day {
+    @apply text-[.78rem] sm:text-sm text-forest font-bold mb-1 gap-1.5 sm:gap-2 flex-wrap;
+  }
+  .day span {
+    @apply text-muted font-normal;
+  }
+  .day strong {
+    @apply bg-forest text-white rounded-full text-[.68rem] py-0.5 px-2;
+  }
+  .title,
+  .result {
+    @apply text-[1rem] sm:text-xl font-bold tracking-[-.025em] leading-tight;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  small {
+    @apply mt-2 text-xs sm:text-sm flex flex-wrap items-center gap-1.5 text-muted font-medium tracking-normal;
+  }
+  small svg {
+    @apply size-4;
+  }
+  i {
+    @apply text-forest text-[.7rem] sm:text-xs rounded-full bg-moss px-2 py-0.5 sm:ml-2 font-semibold not-italic;
+  }
+  .Fisch {
+    background: #e2f0f9;
+    color: #275778;
+  }
+  .Fleisch {
+    background: #fceade;
+    color: #924326;
+  }
+  .swap {
+    @apply text-forest size-11 xl:w-auto xl:px-4 rounded-full bg-paper border border-line shrink-0;
+  }
+  .season {
+    @apply mt-5 text-forest text-sm;
+  }
+  .season summary {
+    @apply flex items-center gap-2 font-semibold min-h-11;
+  }
+  .season[open] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .season a {
+    @apply underline;
+  }
+  footer.wrap {
+    @apply py-6 text-sm text-muted;
+  }
+  .full {
+    max-width: 760px;
+  }
+  aside {
+    @apply min-w-0 overflow-hidden;
+  }
+  .panel {
+    @apply px-3 pt-3 pb-4 sm:px-5 sm:pt-4 bg-[#eef4e9];
+  }
+  .shophead,
+  .ingredient {
+    @apply flex items-center justify-between gap-2;
+  }
+  .shophead h2 {
+    @apply flex items-center gap-2 text-2xl;
+  }
+  .shophead h2 svg {
+    @apply size-6 text-forest;
+  }
+  .shophead button {
+    @apply size-11;
+  }
+  .pills {
+    @apply justify-between my-3 bg-white rounded-xl p-1;
+  }
+  .pills button {
+    @apply flex-1 rounded-lg text-[.82rem];
+  }
+  .pills button:first-child {
+    flex: 1.75;
+  }
+  .pills .on,
+  .primary {
+    @apply bg-forest text-white;
+  }
+  .summary {
+    @apply text-sm font-semibold;
+  }
+  .progress {
+    @apply text-xs font-bold text-forest mt-2 whitespace-nowrap;
+  }
+  progress {
+    @apply w-0 flex-1 h-2 rounded-full overflow-hidden;
+    appearance: none;
+    background: #d7e4d7;
+  }
+  progress::-webkit-progress-bar {
+    background: #d7e4d7;
+  }
+  progress::-webkit-progress-value {
+    background: var(--color-forest);
+    border-radius: 8px;
+  }
+  progress::-moz-progress-bar {
+    background: var(--color-forest);
+  }
+  .scroll {
+    @apply px-4 sm:px-5 pb-2;
+    scrollbar-width: thin;
+    scrollbar-color: #dbe4da transparent;
+  }
+  .layout .scroll {
+    max-height: clamp(240px, calc(100dvh - 322px), 640px);
+    overflow: auto;
+  }
+  .scroll h4:first-child {
+    @apply mt-4;
+  }
+  .scroll label,
+  .ingredient {
+    @apply flex items-center gap-3 border-b border-line min-h-[3.2rem] py-2 text-[.95rem];
+  }
+  .scroll b,
+  .ingredient b {
+    @apply ml-auto font-semibold whitespace-nowrap text-sm;
+  }
+  .scroll input {
+    @apply size-[1.35rem] shrink-0 rounded-[.45rem] border-[1.5px] border-[#9aafa0] appearance-none cursor-pointer;
+  }
+  .scroll input:checked {
+    @apply bg-forest border-forest;
+  }
+  .scroll input:checked:after {
+    content: "✓";
+    display: block;
+    text-align: center;
+    line-height: 1.15;
+    color: white;
+    font-weight: 700;
+  }
+  input:checked ~ * {
+    @apply line-through text-muted;
+  }
+  .swiss {
+    @apply inline-block align-middle text-[.625rem] bg-moss text-forest ml-1.5 px-1.5 rounded font-bold leading-4;
+  }
+  aside .primary {
+    @apply m-4 mt-2;
+    width: calc(100% - 2rem);
+  }
+  .primary {
+    @apply min-h-12 text-base;
+  }
+  .filters {
+    @apply my-4;
+  }
+  .filters svg {
+    @apply absolute left-3 top-3.5 text-muted;
+  }
+  .filters input {
+    @apply pl-10;
+  }
+  .filters select {
+    @apply w-[36%] max-w-48;
+  }
+  .results {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr));
+  }
+  .result {
+    @apply text-base gap-3;
+  }
+  .result .photo {
+    @apply size-20;
+  }
+  dialog {
+    @apply bg-white text-ink mx-auto p-5 rounded-t-3xl sm:rounded-3xl sm:p-7 w-full max-w-[540px] shadow-2xl;
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+    margin-block: auto 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  dialog::backdrop {
+    background: #0b211d80;
+    backdrop-filter: blur(3px);
+  }
+  dialog .close {
+    @apply sticky top-0 float-right ml-2 z-10 rounded-full size-11 bg-white border border-line;
+  }
+  dialog > .photo {
+    @apply size-32 mb-4;
+  }
+  dialog h2 {
+    @apply pt-1.5;
+  }
+  dialog button:not(.close) {
+    @apply w-full mt-2;
+  }
+  dialog .put {
+    @apply text-left justify-start px-3 bg-paper;
+  }
+  dialog .filters {
+    clear: both;
+  }
+  ol {
+    @apply list-decimal pl-5;
+  }
+  li {
+    @apply pl-1.5 mb-3;
+  }
+  li::marker {
+    @apply text-forest font-bold;
+  }
+  .github {
+    @apply bg-[#24292f] text-white;
+  }
+  #paircode,
+  #pairDisplay {
+    @apply block text-center text-xl font-mono uppercase tracking-wider;
+  }
+  #pairDisplay {
+    @apply mt-4 py-4 bg-moss text-forest rounded-lg;
+  }
+  #pairing label {
+    @apply block mb-2;
+  }
+  #pairing [role="alert"] {
+    color: #a3361c;
+  }
+  @media (min-width: 40rem) {
+    dialog {
+      margin-block: auto;
+    }
+  }
+  @media (max-width: 23rem) {
+    .photo {
+      width: 3.85rem;
+      height: 3.85rem;
+    }
+    .meal {
+      gap: 8px;
+      padding-left: 7px;
+    }
+    .title {
+      font-size: 0.92rem;
+    }
+    small {
+      gap: 3px;
+      font-size: 0.7rem;
+    }
+    i {
+      font-size: 0.65rem;
+      padding-inline: 5px;
+    }
+    .filters {
+      flex-wrap: wrap;
+    }
+    .filters select {
+      max-width: none;
+      width: 100%;
+    }
+    .filters .relative {
+      flex-basis: 100%;
+    }
+  }
+  @media (hover: hover) {
+    button:not(.on, .primary, .meal, .github):hover {
+      background: var(--color-moss);
+    }
+    article:hover,
+    .result:hover {
+      border-color: #96b09b;
+    }
+    .primary:hover {
+      background: #103f30;
+    }
+  }
+}
+@media print {
+  header,
+  .dates button,
+  .shophead button,
+  .pills,
+  footer,
+  .primary,
+  .season,
+  section,
+  .progress,
+  .now {
+    display: none !important;
+  }
+  .layout,
+  aside {
+    display: block !important;
+  }
+  .layout .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .scroll {
+    columns: 2;
+  }
+  label {
+    break-inside: avoid;
+  }
+}
+@layer components {
+  .recipehead {
+    @apply flex gap-4 items-center mb-5;
+  }
+  .recipehead h2 {
+    @apply text-xl sm:text-2xl;
+  }
+  dialog .caption {
+    @apply text-xs;
+  }
+  .shophead [data-a="remaining"] {
+    @apply px-2 w-auto text-xs font-bold text-forest underline underline-offset-4;
+  }
+  .shophead .active-filter {
+    @apply bg-white;
+  }
+  .layout .shophead h2 {
+    @apply text-[1.35rem];
+  }
+  .full aside {
+    overflow: visible;
+  }
+  .full .panel {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-radius: 1.2rem 1.2rem 0 0;
+  }
+  .pills button[aria-pressed="true"] {
+    color: white;
+  }
+  @media (max-width: 26rem) {
+    .shophead h2 {
+      font-size: 1.22rem;
+    }
+    .shophead h2 svg {
+      display: none;
+    }
+    .recipehead {
+      display: block;
+    }
+    .recipehead .photo {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 8px;
+    }
+    .heading .now {
+      font-size: 13px;
+      padding: 0 10px;
+    }
+  }
+  @media (max-height: 580px) {
+    .full .panel {
+      position: static;
+    }
+  }
+  @media print {
+    .full .panel {
+      position: static;
+    }
+    .shophead button {
+      display: none !important;
+    }
+  }
+}
