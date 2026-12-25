@@ -4,7 +4,7 @@
 
 Eine deutschsprachige Familienküche für vier Personen. Pro Tag ist ein Hauptgericht vorgesehen. Die Garzeiten sind Schätzungen. Mengen nach Appetit anpassen. Bilder sind KI-generierte Serviervorschläge.
 
-- Im **Kalender** zwischen Woche und Monat wechseln. Das Datum zwischen den Pfeilen öffnet die Datumsauswahl. Ein Tagesfoto im Monat öffnet das Gericht und wählt dessen Woche für Planung und Einkauf aus.
+- Im **Kalender** zwischen Tag, Woche und Monat wechseln. In der Tagesansicht führen die Pfeile zum vorigen und nächsten Tag. Einkauf öffnet die Liste für das gewählte Datum. Das Datum zwischen den Pfeilen öffnet die Datumsauswahl. Ein Tagesfoto im Monat öffnet das Gericht und wählt dessen Woche für Planung und Einkauf aus.
 - Der Plan startet jeweils am Montag. Die fünf Wochen wiederholen sich unabhängig vom Jahreswechsel. Referenz für Woche 1 ist der 21. Dezember 2026.
 - Die Pfeile am Gericht ersetzen ein Rezept oder tauschen zwei Tage. Eine Änderung gilt nur in der gewählten Kalenderwoche.
 - Häkchen werden pro Tag und Rezept gespeichert. Die Wochenliste summiert die offenen Teilmengen. Beim Tauschen werden Häkchen der betroffenen Tage zurückgesetzt.

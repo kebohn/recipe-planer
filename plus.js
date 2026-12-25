@@ -1024,7 +1024,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v7";
+const CACHE_NAME = "tischzeit-v8";
 try {
   document.documentElement.classList.toggle(
     "night",

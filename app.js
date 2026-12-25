@@ -92,7 +92,7 @@ const photo = (id) => {
 };
 const meta = (r, showStars = true) =>
   `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>${showStars ? starSummary(r.id) : ""}`;
-let monthView = false,
+let calendarMode = "weekly",
   focusDate = today;
 const calendarMonday = (day) =>
   day - ((new Date(day * DAY).getUTCDay() + 6) % 7);
@@ -109,21 +109,30 @@ function focusCalendar(day) {
 }
 function calendarHeader() {
   const d = new Date(focusDate * DAY);
-  const title = monthView
-    ? monthName(d.getUTCMonth() + 1) + " " + d.getUTCFullYear()
-    : range();
+  const title =
+    calendarMode === "daily"
+      ? d.toLocaleDateString("de-CH", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : calendarMode === "monthly"
+        ? monthName(d.getUTCMonth() + 1) + " " + d.getUTCFullYear()
+        : range();
 
   return `<section class="cal-head" aria-label="Mahlzeitenkalender">
-    <div class="cal-top"><div><h1>Kalender</h1><div class="cal-sub">${monthView ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
+    <div class="cal-top"><div><h1>Kalender</h1><div class="cal-sub">${calendarMode === "monthly" ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
     <div class="cal-mode" role="group" aria-label="Ansicht">
-    <button data-a="weekly" aria-pressed="${!monthView}">Woche</button><button data-a="monthly" aria-pressed="${monthView}">Monat</button></div></div>
+    <button data-a="daily" aria-pressed="${calendarMode === "daily"}">Tag</button><button data-a="weekly" aria-pressed="${calendarMode === "weekly"}">Woche</button><button data-a="monthly" aria-pressed="${calendarMode === "monthly"}">Monat</button></div></div>
     <div class="dates">
-    ${btn("prev", icon("prev"), monthView ? "Vorheriger Monat" : "Vorherige Woche")}
+    ${btn("prev", icon("prev"), calendarMode === "monthly" ? "Vorheriger Monat" : calendarMode === "daily" ? "Vorheriger Tag" : "Vorherige Woche")}
     <label class="cal-title">${icon("calendar")}<b aria-live="polite">${title}</b><input type="date" id="jump-date" min="1900-01-01" max="2199-12-31" aria-label="Datum auswählen" value="${d.toISOString().slice(0, 10)}"></label>
-    ${btn("next", icon("next"), monthView ? "Nächster Monat" : "Nächste Woche")}
-    ${btn(week === monday && !monthView ? "today" : "now", "Heute", "Zum heutigen Gericht", "cal-now")}
+    ${btn("next", icon("next"), calendarMode === "monthly" ? "Nächster Monat" : calendarMode === "daily" ? "Nächster Tag" : "Nächste Woche")}
+    ${btn(week === monday && calendarMode === "weekly" ? "today" : "now", "Heute", "Zum heutigen Gericht", "cal-now")}
     </div>
-    ${monthView ? "" : '<div class="week-strip">' + days.map((day, i) => btn("jump:" + i, "<span>" + day.slice(0, 2) + "</span><b>" + date(i).getUTCDate() + "</b>", calendarLabel(week + i) + " · " + recipes[plan[i]].title, week + i === today ? "is-today" : week + i === focusDate ? "chosen" : "")).join("") + "</div>"}
+    ${calendarMode === "monthly" ? "" : '<div class="week-strip">' + days.map((day, i) => btn("jump:" + i, "<span>" + day.slice(0, 2) + "</span><b>" + date(i).getUTCDate() + "</b>", calendarLabel(week + i) + " · " + recipes[plan[i]].title, week + i === focusDate && calendarMode === "daily" ? "is-today" : week + i === today ? (calendarMode === "daily" ? "chosen" : "is-today") : week + i === focusDate ? "chosen" : "")).join("") + "</div>"}
   </section>`;
 }
 function monthGrid() {
@@ -212,6 +221,10 @@ function render() {
     .join("");
   $("nav .on").setAttribute("aria-current", "page");
   $("main").dataset.view = view;
+  if (view === 0 && calendarMode === "daily") {
+    $("main").innerHTML = calendarHeader() + dailyMeal();
+    return;
+  }
   const controls =
     '<div class="dates flex items-center justify-between">' +
     btn("prev", icon("prev"), "Vorherige Woche") +
@@ -228,7 +241,9 @@ function render() {
     <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
     ${view === 1 ? "" : week !== monday ? btn("now", "Heute", "Zur aktuellen Woche", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
   $("main").innerHTML =
-    (view === 0 ? calendarHeader() + (monthView ? monthGrid() : "") : heading) +
+    (view === 0
+      ? calendarHeader() + (calendarMode === "monthly" ? monthGrid() : "")
+      : heading) +
     toolbar() +
     (view === 1
       ? search() + seasonInfo(allRecipes().map((r) => r.id))
@@ -333,6 +348,61 @@ function show(html) {
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
+function dailyMeal() {
+  const i = focusDate - week,
+    id = plan[i],
+    r = recipes[id];
+  return `<div class="daily-view">
+  <section class="daily-hero">
+   ${photo(id)}
+   <div class="daily-summary">
+    <div class="daily-date">${focusDate === today ? "Heute · " : ""}${calendarLabel(focusDate)}</div>
+    <h2>${r.title}</h2>${meta(r)}
+   </div>
+   <div class="daily-actions">
+    ${btn("cook:" + id, "Kochmodus", "", "primary")}
+    ${btn("list:" + i, icon("bag") + "Einkauf", "Einkauf für " + days[i])}
+    ${btn("swap:" + i, icon("swap") + "Tauschen", "Rezept tauschen")}
+    ${btn("show:" + i, "Bewerten", "Rezeptdetails und Bewertung")}
+   </div>
+  </section>
+  ${recipeInstructions(r)}
+  ${toolbar()}
+  ${seasonInfo([id])}
+ </div>`;
+}
+function recipeInstructions(r) {
+  const id = r.id;
+  return (
+    "<p class=caption>CH · In der Schweiz im " +
+    monthName(monthCH) +
+    " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
+    (id === 40
+      ? '<p>Mit etwa 450 g gekochten, abgetropften Linsen statt 200 g trockenen dauert der Salat rund 20 Minuten. Pfeffer aus dem Vorrat verwenden.</p><p>Nach dem <a style="text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat">Rezept von die Essperten</a>.</p>'
+      : id === 42
+        ? "<p>Etwa 15 Minuten Vorbereitung, den Rest übernimmt der Ofen.</p>"
+        : "") +
+    '<div class="directions"><section><h3>Zutaten für 4 Personen</h3>' +
+    r.items
+      .map(
+        (x) =>
+          '<div class="ingredient">' +
+          "<span>" +
+          x.name +
+          mark(x.name) +
+          "</span>" +
+          "<b>" +
+          x.q +
+          " " +
+          x.unit +
+          "</b></div>",
+      )
+      .join("") +
+    "<p>Aus dem Vorrat nach Bedarf Rapsöl, wenig Salz und Wasser. Bei Konserven gilt das Abtropfgewicht.</p></section><section><h3>Zubereitung</h3><ol>" +
+    r.steps.map((s) => "<li>" + s + "</li>").join("") +
+    "</ol><p>Für kleine Kinder weich garen, passend klein schneiden und runde Hülsenfrüchte zerdrücken. Am Tisch individuell nachwürzen.</p></section></div>"
+  );
+}
 function detail(id, i) {
   currentRecipe = id;
   currentDay = i;
@@ -362,33 +432,7 @@ function detail(id, i) {
       btn("cook:" + id, "Kochmodus", "", "cookbtn") +
       ratingPanel(id) +
       (id >= 1000 ? btn("editrecipe:" + id, "Bearbeiten") : "") +
-      "<p class=caption>CH · In der Schweiz im " +
-      monthName(monthCH) +
-      " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
-      (id === 40
-        ? '<p>Mit etwa 450 g gekochten, abgetropften Linsen statt 200 g trockenen dauert der Salat rund 20 Minuten. Pfeffer aus dem Vorrat verwenden.</p><p>Nach dem <a style="text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat">Rezept von die Essperten</a>.</p>'
-        : id === 42
-          ? "<p>Etwa 15 Minuten Vorbereitung, den Rest übernimmt der Ofen.</p>"
-          : "") +
-      "<h3>Zutaten für 4 Personen</h3>" +
-      r.items
-        .map(
-          (x) =>
-            '<div class="ingredient">' +
-            "<span>" +
-            x.name +
-            mark(x.name) +
-            "</span>" +
-            "<b>" +
-            x.q +
-            " " +
-            x.unit +
-            "</b></div>",
-        )
-        .join("") +
-      "<p>Aus dem Vorrat nach Bedarf Rapsöl, wenig Salz und Wasser. Bei Konserven gilt das Abtropfgewicht.</p><h3>Zubereitung</h3><ol>" +
-      r.steps.map((s) => "<li>" + s + "</li>").join("") +
-      "</ol><p>Für kleine Kinder weich garen, passend klein schneiden und runde Hülsenfrüchte zerdrücken. Am Tisch individuell nachwürzen.</p>",
+      recipeInstructions(r),
   );
 }
 const groups = [
@@ -474,14 +518,16 @@ function choose(i, id) {
   const checks = state[week]?.checks || {};
   for (const k of Object.keys(checks))
     if (next[+k[0]] !== plan[+k[0]]) delete checks[k];
+  focusDate = week + i;
   state[week] = { plan: next, checks };
   save();
   modal.close();
   view = 0;
   render();
-  const changed = monthView
-    ? $('[data-a="calendarDay:' + (week + i) + '"]')
-    : $('[data-a="show:' + i + '"]');
+  const changed =
+    calendarMode === "monthly"
+      ? $('[data-a="calendarDay:' + (week + i) + '"]')
+      : $('[data-a="show:' + i + '"]');
   changed?.scrollIntoView({ block: "nearest" });
 }
 modal.addEventListener("click", (event) => {
@@ -504,7 +550,7 @@ document.onchange = (e) => {
     const day = e.target.valueAsNumber / DAY;
     focusCalendar(day);
     render();
-    if (!monthView) jumpToMeal(day - week);
+    if (calendarMode === "weekly") jumpToMeal(day - week);
     return;
   }
   if (e.target.matches("[data-extra]")) {
@@ -603,11 +649,16 @@ document.onclick = (e) => {
       view = 2;
       break;
     case "tab":
+      if (view === 0 && calendarMode === "daily" && n === 2) {
+        multi = false;
+        selected = focusDate - week;
+      }
       view = n;
       break;
+    case "daily":
     case "weekly":
     case "monthly":
-      monthView = action === "monthly";
+      calendarMode = action;
       break;
     case "calendarDay":
       focusCalendar(n);
@@ -616,6 +667,7 @@ document.onclick = (e) => {
     case "jump":
       focusDate = week + n;
       render();
+      if (calendarMode === "daily") return;
       return jumpToMeal(n);
     case "today":
       focusDate = today;
@@ -624,13 +676,16 @@ document.onclick = (e) => {
     case "prev":
     case "next": {
       const delta = action === "prev" ? -1 : 1;
-      if (view === 0 && monthView) moveMonth(delta);
-      else focusCalendar(focusDate + 7 * delta);
+      if (view === 0 && calendarMode === "monthly") moveMonth(delta);
+      else
+        focusCalendar(
+          focusDate + (view === 0 && calendarMode === "daily" ? 1 : 7) * delta,
+        );
       break;
     }
     case "now":
       focusCalendar(today);
-      if (view === 0 && !monthView) {
+      if (view === 0 && calendarMode === "weekly") {
         render();
         return jumpToMeal(today - week);
       }
