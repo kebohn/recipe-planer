@@ -23,5 +23,11 @@
       "sizes": "512x512",
       "purpose": "maskable"
     }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://kebohn.github.io/recipe-planer/manifest.webmanifest"
+    }
   ]
 }

@@ -1370,3 +1370,48 @@ dialog .star-picker button:not(.close) {
     padding-inline: 6px;
   }
 }
+#installBar[hidden] {
+  display: none;
+}
+@media screen {
+  #installBar:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0 12px;
+    background: var(--color-moss);
+    color: var(--color-forest);
+  }
+  #installBar button {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  #installBar button:first-child {
+    padding-inline: 8px;
+  }
+  #installBar button:last-child {
+    width: 44px;
+    flex-shrink: 0;
+    font-size: 23px;
+    font-weight: 400;
+  }
+  #installBar button:hover {
+    text-decoration: underline;
+  }
+  #installHelp ol {
+    margin: 20px 0;
+  }
+  #installHelp li {
+    line-height: 1.55;
+  }
+  @media (max-width: 359px) {
+    #installBar button:first-child {
+      font-size: 13px;
+    }
+  }
+}
+@media print {
+  #installBar {
+    display: none;
+  }
+}

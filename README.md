@@ -54,6 +54,8 @@ Im Einkauf lassen sich mehrere Tage auswählen, Zusatzartikel eintragen und Vorr
 
 Der Linkimport liest öffentliche strukturierte Rezeptdaten von unterstützten Websites. Mengen, Einheiten, Schritte und Portionen vor dem Speichern kontrollieren. Für den Essperten-Linsensalat wird die bereits hinterlegte Vierpersonenfassung geladen.
 
+**Tischzeit als App installieren** unter der Kopfzeile öffnet die Installation oder eine Anleitung. Nach dem Ausblenden bleibt die Funktion über das Zahnrad erreichbar. Im App-Modus oder bei erkannter Installation entfällt der Hinweis. Der Test `python tests/install.py` simuliert die Browserereignisse.
+
 Nach dem ersten vollständigen Laden über HTTPS lässt sich Tischzeit offline verwenden. In den Einstellungen den Offline-Status prüfen. Installation und Bildschirm-Wachfunktion hängen vom Browser ab. Darstellung und Verlauf bleiben auf dem Gerät. Rückgängig gilt für bis zu 20 Änderungen der laufenden Sitzung.
 
 Bei einer Veröffentlichung die Cache-Version in sw.js und plus.js gemeinsam erhöhen. Für den Test mit zwei Browserprofilen und simuliertem Sync-Server nach der Playwright-Installation zusätzlich `python tests/offline.py` ausführen.

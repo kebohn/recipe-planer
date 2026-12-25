@@ -368,10 +368,9 @@ function settings() {
         "",
         "primary",
       ) +
-      "<h3>App installieren</h3>" +
-      (installEvent
-        ? btn("install", "Tischzeit installieren", "", "primary")
-        : "<p>Im Browsermenü «App installieren» oder unter Teilen «Zum Home-Bildschirm» auswählen. Die Option hängt vom Browser ab.</p>") +
+      '<div id="installSettings">' +
+      installSettings() +
+      "</div>" +
       '<p id="offlineInfo"></p>' +
       btn(
         "awake",
@@ -918,8 +917,14 @@ function moreActions(action, n) {
       settings();
       break;
     case "install":
-      installEvent?.prompt();
-      installEvent = null;
+      requestInstallation();
+      break;
+    case "hideInstall":
+      dismissInstall = true;
+      try {
+        localStorage.tischzeitHideInstall = "yes";
+      } catch {}
+      updateInstallUI();
       break;
     case "awake":
       setAwake(!awake);
@@ -1024,7 +1029,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v8";
+const CACHE_NAME = "tischzeit-v9";
 try {
   document.documentElement.classList.toggle(
     "night",
@@ -1033,10 +1038,119 @@ try {
         matchMedia("(prefers-color-scheme: dark)").matches),
   );
 } catch {}
+const displayApp = matchMedia(
+  "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)",
+);
+let appDetected = false,
+  dismissInstall = false,
+  installing = false;
+try {
+  dismissInstall = localStorage.tischzeitHideInstall === "yes";
+} catch {}
+function installed() {
+  return displayApp.matches || navigator.standalone === true || appDetected;
+}
+function installSettings() {
+  return installed()
+    ? '<p role="status">Tischzeit ist als App installiert.</p>'
+    : btn("install", "Tischzeit installieren", "", "primary");
+}
+function updateInstallUI() {
+  document.getElementById("installBar").hidden =
+    installed() || dismissInstall || installing;
+  const panel = document.getElementById("installSettings");
+  if (panel) panel.innerHTML = installSettings();
+  const help = document.getElementById("installHelp");
+  if (help)
+    help.innerHTML = installed()
+      ? '<p role="status">Tischzeit ist installiert.</p>'
+      : installHelp();
+}
+function installHelp() {
+  const ua = navigator.userAgent;
+  const ios =
+    /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? [
+        "Tischzeit in Safari öffnen und auf <b>Teilen</b> tippen.",
+        "<b>Zu Home-Bildschirm hinzufügen</b> wählen.",
+        "Falls angezeigt, <b>Als Web-App öffnen</b> aktivieren und mit <b>Hinzufügen</b> bestätigen.",
+      ]
+    : /Android/i.test(ua)
+      ? [
+          "Tischzeit in Chrome öffnen und oben rechts auf <b>⋮</b> tippen.",
+          "<b>Zum Startbildschirm hinzufügen</b> oder <b>App installieren</b> wählen.",
+          "Mit <b>Installieren</b> bestätigen. Wenn nur eine Verknüpfung verfügbar ist, öffnet das Symbol den Browser.",
+        ]
+      : [
+          "Diese Seite in Chrome oder Edge öffnen.",
+          "Über das Installationssymbol in der Adressleiste oder das Browsermenü <b>Tischzeit installieren</b> wählen, sofern verfügbar.",
+          "Die Installation bestätigen.",
+        ];
+  return (
+    (installEvent ? btn("install", "Jetzt installieren", "", "primary") : "") +
+    "<ol>" +
+    steps.map((s) => "<li>" + s + "</li>").join("") +
+    "</ol><p>Ist die App schon installiert, öffne sie über das Tomaten-Symbol.</p>"
+  );
+}
+function showInstallHelp() {
+  show(
+    '<div class="recipehead"><img src="app192.png" width="60" height="60" alt=""><h2>Tischzeit installieren</h2></div><div id="installHelp">' +
+      installHelp() +
+      "</div>",
+  );
+}
+async function requestInstallation() {
+  if (installed() || installing) return;
+  if (!installEvent) return showInstallHelp();
+  const promptEvent = installEvent;
+  installEvent = null;
+  installing = true;
+  try {
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (
+      choice?.outcome === "accepted" &&
+      document.getElementById("installHelp")
+    )
+      modal.close();
+  } catch {
+    if (!installed()) showInstallHelp();
+  } finally {
+    installing = false;
+    updateInstallUI();
+  }
+}
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   installEvent = e;
+  appDetected = false;
+  updateInstallUI();
 });
+window.addEventListener("appinstalled", () => {
+  appDetected = true;
+  installEvent = null;
+  updateInstallUI();
+});
+displayApp.addEventListener?.("change", updateInstallUI);
+async function detectInstallation() {
+  updateInstallUI();
+  if (displayApp.matches || !navigator.getInstalledRelatedApps) return;
+  try {
+    const apps = await navigator.getInstalledRelatedApps();
+    const url = document.querySelector("link[rel=manifest]").href;
+    if (
+      !installEvent &&
+      apps.some((app) => app.platform === "webapp" && app.url === url)
+    ) {
+      appDetected = true;
+      updateInstallUI();
+    }
+  } catch {}
+}
+window.addEventListener("pageshow", detectInstallation);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 document.querySelector("dialog").addEventListener("close", () => {
