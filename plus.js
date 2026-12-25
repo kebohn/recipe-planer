@@ -117,11 +117,16 @@ function toolbar() {
   return (
     '<div class="tools">' +
     (view === 0
-      ? btn("generate", "Neue Woche generieren", "", "primary")
+      ? btn(
+          "generate",
+          icon("sparkle") + "Woche planen",
+          "Neue Woche generieren",
+          "primary",
+        )
       : view === 1
         ? btn("addrecipe", "+ Eigenes Rezept", "", "primary")
         : btn("extra", "+ Artikel", "", "primary") + btn("stock", "Vorräte")) +
-    btn("history", "Verlauf") +
+    btn("history", icon("history") + "<span>Verlauf</span>", "Verlauf") +
     btn("settings", icon("gear"), "Einstellungen") +
     "</div>"
   );
@@ -1019,7 +1024,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v5";
+const CACHE_NAME = "tischzeit-v6";
 try {
   document.documentElement.classList.toggle(
     "night",

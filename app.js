@@ -1,5 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const paths = {
+  sparkle: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 19 12Q11 11 10 3ZM19 2v6m-3-3h6",
+  history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2",
   gear: "M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1Z",
   leaf: "M20 3C17 6 3 2 4 14c.5 8 19 10 16-11ZM2 22l13-13",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
@@ -127,7 +129,7 @@ function render() {
       : "Woche " + (cycle + 1) + " von 5";
   const heading = `<div class="heading flex flex-wrap items-center justify-between gap-3">
     <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
-    ${view === 1 ? "" : week !== monday ? btn("now", "Diese Woche", "", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
+    ${view === 1 ? "" : week !== monday ? btn("now", "Heute", "Zur aktuellen Woche", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
   $("main").innerHTML =
     heading +
     toolbar() +

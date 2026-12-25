@@ -1,10 +1,14 @@
-const CACHE = "tischzeit-v5";
+const CACHE = "tischzeit-v6";
 const files = [
   "./",
   "index.html",
   "style.css",
   "plus.css",
   "manifest.webmanifest",
+  "favicon.svg",
+  "favicon.png",
+  "apple-touch-icon.png",
+  "herbs.svg",
   "app192.png",
   "app512.png",
   "app.js",
