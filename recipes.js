@@ -151,3 +151,286 @@ function weekDefaults(mondayNumber, ratings = {}) {
   }
   return ids;
 }
+
+// Fifteen bases and ten fillings. The order also fixes IDs and image coordinates.
+const bases = [
+  [
+    "Penne",
+    320,
+    "Vollkornpenne",
+    15,
+    5,
+    "Penne nach Packungsangabe bissfest kochen und etwas Kochwasser auffangen.",
+    "Penne und zwei Löffel Kochwasser in der Pfanne mit der Sauce schwenken.",
+  ],
+  [
+    "Couscous",
+    270,
+    "Vollkorncouscous",
+    10,
+    4,
+    "Couscous mit der gleichen Menge kochendem Wasser nach Gewicht übergiessen und zugedeckt quellen lassen.",
+    "Mit der Gabel auflockern und das Gemüse unterheben.",
+  ],
+  [
+    "Kartoffelrösti",
+    850,
+    "Kartoffeln (gekocht)",
+    25,
+    15,
+    "Gekochte Kartoffeln grob reiben. In wenig Öl flach drücken und von beiden Seiten je 8 Minuten knusprig braten.",
+    "Rösti vierteln und die Gemüsepfanne darauf verteilen.",
+  ],
+  [
+    "Reis",
+    270,
+    "Basmatireis",
+    20,
+    4,
+    "Reis spülen und nach Packungsangabe zugedeckt ausquellen lassen.",
+    "Reis auf Schalen verteilen und die Pfannenmischung darübergeben.",
+  ],
+  [
+    "Gnocchi",
+    650,
+    "Gnocchi",
+    12,
+    7,
+    "Gnocchi nach Packungsangabe garen, abtropfen lassen und in wenig Öl anrösten.",
+    "Die Gnocchi vorsichtig unter die fertige Mischung heben.",
+  ],
+  [
+    "Polenta",
+    240,
+    "Schnellkochpolenta",
+    12,
+    7,
+    "Polenta nach Packungsangabe in siedendes Wasser einrieseln lassen und unter Rühren cremig garen.",
+    "Bei Bedarf mit Wasser geschmeidig rühren und die Mischung auf der Polenta servieren.",
+  ],
+  [
+    "Bulgur",
+    280,
+    "Bulgur",
+    20,
+    4,
+    "Bulgur mit der doppelten Menge Wasser aufkochen und zugedeckt weich quellen lassen.",
+    "Bulgur auflockern und mit dem Pfanneninhalt mischen.",
+  ],
+  [
+    "Wraps",
+    6,
+    "Vollkorntortillas",
+    10,
+    7,
+    "Tortillas kurz in einer trockenen Pfanne erwärmen und unter einem Tuch weich halten.",
+    "Füllung etwas ausdampfen lassen, mittig verteilen, Ränder einschlagen und aufrollen.",
+  ],
+  [
+    "Spätzli",
+    650,
+    "Spätzli (frisch)",
+    12,
+    7,
+    "Spätzli in einer grossen Pfanne in wenig Öl goldbraun braten.",
+    "Die Spätzli unterheben und nochmals kurz erhitzen.",
+  ],
+  [
+    "Süsskartoffelstampf",
+    900,
+    "Süsskartoffeln",
+    25,
+    12,
+    "Süsskartoffeln schälen, klein würfeln und in Wasser etwa 15 Minuten weich kochen.",
+    "Abgiessen, mit etwas Kochwasser stampfen und mit dem Gemüse anrichten.",
+  ],
+  [
+    "Pita",
+    6,
+    "Vollkornpita",
+    10,
+    5,
+    "Pitabrote leicht befeuchten und nach Packungsangabe erwärmen.",
+    "Brote aufschneiden und mit der leicht abgekühlten Mischung füllen.",
+  ],
+  [
+    "Orzo",
+    320,
+    "Orzo",
+    15,
+    5,
+    "Orzo in reichlich Wasser garen, abgiessen und etwas Kochwasser zurückbehalten.",
+    "Orzo mit der Pfannenmischung und etwas Kochwasser cremig rühren.",
+  ],
+  [
+    "Hirse",
+    270,
+    "Hirse",
+    25,
+    5,
+    "Hirse heiss abspülen und nach Packungsangabe in Wasser weich garen.",
+    "Die Hirse mit der Gabel lockern und mit der Gemüsepfanne anrichten.",
+  ],
+  [
+    "Buchweizen",
+    270,
+    "Buchweizen",
+    25,
+    5,
+    "Buchweizen kurz trocken anrösten, mit doppelter Menge Wasser ablöschen und weich garen.",
+    "Körner auflockern und die Mischung darauf anrichten.",
+  ],
+  [
+    "Hörnli",
+    320,
+    "Vollkornhörnli",
+    15,
+    5,
+    "Hörnli bissfest kochen und abgiessen.",
+    "Hörnli direkt in die Pfanne geben und alles kurz durchschwenken.",
+  ],
+];
+const fillings = [
+  [
+    "Broccoli und Feta",
+    15,
+    10,
+    [
+      [450, "Broccoli"],
+      [150, "Feta"],
+      [120, "Naturejoghurt"],
+    ],
+    "Broccoli in kleine Röschen teilen, weich dämpfen und grob zerdrücken. Vom Herd nehmen und mit Joghurt und zerbröseltem Feta mischen.",
+  ],
+  [
+    "Linsen und Rüebli",
+    20,
+    11,
+    [
+      [380, "Linsen (gekocht)"],
+      [400, "Rüebli"],
+      [1, "Zwiebel", "Stk."],
+      [2, "Tomatenpüree", "EL"],
+    ],
+    "Zwiebel fein würfeln, Rüebli raspeln und beides andünsten. Tomatenpüree, Linsen und einen Schuss Wasser dazugeben und weich schmoren.",
+  ],
+  [
+    "Poulet und Erbsen",
+    20,
+    14,
+    [
+      [400, "Pouletbrust"],
+      [350, "Erbsen (TK)"],
+      [120, "Halbrahm", "ml"],
+    ],
+    "Poulet klein schneiden und separat rundum anbraten. Erbsen und Halbrahm dazugeben und köcheln lassen, bis das Poulet vollständig durchgegart ist.",
+  ],
+  [
+    "Lachs und Spinat",
+    20,
+    12,
+    [
+      [400, "Lachsfilet"],
+      [400, "Blattspinat"],
+      [100, "Frischkäse"],
+    ],
+    "Spinat waschen und zusammenfallen lassen. Lachs auf Gräten prüfen, würfeln und zugedeckt vollständig durchgaren. Mit Frischkäse verrühren.",
+  ],
+  [
+    "Kürbis und Kichererbsen",
+    20,
+    12,
+    [
+      [500, "Kürbis (gewürfelt)"],
+      [360, "Kichererbsen (gekocht)"],
+      [1, "Mildes Currypulver", "TL"],
+    ],
+    "Kürbis klein würfeln, mit mildem Curry andünsten und mit etwas Wasser weich schmoren. Kichererbsen zugeben, erhitzen und leicht zerdrücken.",
+  ],
+  [
+    "Tomaten und Mozzarella",
+    12,
+    9,
+    [
+      [480, "Tomaten"],
+      [220, "Mozzarella"],
+      [10, "Basilikum"],
+    ],
+    "Tomaten klein würfeln und in der Pfanne einkochen. Vom Herd ziehen und mit gewürfeltem Mozzarella und fein geschnittenem Basilikum mischen.",
+  ],
+  [
+    "Rind und Zucchetti",
+    20,
+    14,
+    [
+      [360, "Rindshackfleisch"],
+      [450, "Zucchetti"],
+      [200, "Passata"],
+    ],
+    "Hackfleisch krümelig durchbraten. Zucchetti klein würfeln und mitbraten. Passata angiessen und die Sauce sämig einkochen.",
+  ],
+  [
+    "Champignons und Ei",
+    15,
+    12,
+    [
+      [400, "Champignons"],
+      [6, "Eier", "Stk."],
+      [10, "Schnittlauch"],
+    ],
+    "Champignons putzen, fein schneiden und gut durchbraten. Eier verquirlen und unter Rühren vollständig stocken lassen. Schnittlauch fein schneiden und darüberstreuen.",
+  ],
+  [
+    "Apfel, Lauch und Bohnen",
+    20,
+    12,
+    [
+      [300, "Lauch"],
+      [200, "Äpfel"],
+      [380, "Weisse Bohnen (gekocht)"],
+      [100, "Crème fraîche"],
+    ],
+    "Lauch gründlich waschen und fein schneiden. Mit geriebenem Apfel weich dünsten. Bohnen abspülen, erhitzen und mit Crème fraîche leicht zerdrücken.",
+  ],
+  [
+    "Forelle und Randen",
+    20,
+    12,
+    [
+      [380, "Forellenfilet"],
+      [400, "Randen (gekocht)"],
+      [120, "Naturejoghurt"],
+      [8, "Dill"],
+    ],
+    "Forelle sorgfältig entgräten und vollständig durchbraten. Randen klein würfeln und erwärmen. Fisch zerpflücken und mit Randen, Joghurt und gehacktem Dill mischen.",
+  ],
+];
+for (const [
+  b,
+  [base, q, name, duration, work, first, last],
+] of bases.entries()) {
+  for (const [
+    f,
+    [flavour, time, prep, ingredients, middle],
+  ] of fillings.entries()) {
+    const type = [2, 6].includes(f)
+      ? "Fleisch"
+      : [3, 9].includes(f)
+        ? "Fisch"
+        : "Vegetarisch";
+    const active = work + prep;
+    baseRecipes.push({
+      id: baseRecipes.length,
+      title: base + " mit " + flavour,
+      active,
+      min: Math.max(duration + 5, time + 5, active + 3),
+      type,
+      items: [
+        { q, name, unit: [7, 10].includes(b) ? "Stk." : "g" },
+        ...ingredients.map(([q, name, unit = "g"]) => ({ q, name, unit })),
+      ],
+      steps: [first, middle, last],
+      variation: true,
+    });
+  }
+}

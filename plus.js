@@ -129,6 +129,9 @@ function openMenu() {
     btn(key, icon(symbol) + label + icon("next"));
   show(
     '<h2>Mehr</h2><div class="menu-list">' +
+      action("nextWeek", "sparkle", "Nächste Woche planen") +
+      action("options", "gear", "Familie, Zeiten & Budget") +
+      action("export", "export", "Kalenderexport") +
       action("generate", "sparkle", "Woche planen") +
       action("history", "history", "Verlauf") +
       action("family", "people", "Familienplan") +
@@ -140,14 +143,17 @@ function openMenu() {
       range() +
       " · Woche " +
       (cycle + 1) +
-      "/5 · 4 Personen</p>",
+      "/5 · " +
+      portionLabel() +
+      "</p>",
   );
 }
 const pulseIds = [
   0, 4, 5, 10, 15, 16, 21, 28, 29, 34, 38, 40, 64, 65, 66, 67, 68, 69, 70, 71,
 ];
 function category(r) {
-  if (pulseIds.includes(r.id)) return "Hülsenfrüchte";
+  if (pulseIds.includes(r.id) || (r.variation && [1, 4, 8].includes(r.id % 10)))
+    return "Hülsenfrüchte";
   if (r.items.some((x) => x.name.includes("Poulet"))) return "Poulet";
   if (r.items.some((x) => x.name.includes("Rind"))) return "Rind";
   return r.type;
@@ -228,15 +234,26 @@ function suggest() {
       for (const id of state[week + k * 7]?.plan ||
         weekDefaults(week + k * 7, pref("ratings")))
         recent.add(id);
-  const fixed = plan.map((id, i) => (pinned(i) ? id : null));
-  const remaining = fixed.filter((x) => x === null).length;
-  const fish = fixed.filter((id) => recipes[id]?.type === "Fisch").length;
-  const veg = fixed.filter((id) => recipes[id]?.type === "Vegetarisch").length;
+  for (let d = week - 28; d < week + 35; d++)
+    if (typeof lunch(d) === "number") recent.add(lunch(d));
+  const fixed = plan.map((id, i) => (pinned(i) || off(week + i) ? id : null));
+  const active = fixed.filter((id, i) => !off(week + i)),
+    remaining = active.filter((id) => id === null).length;
+  const fish = active.filter((id) => recipes[id]?.type === "Fisch").length;
+  const veg = active.filter((id) => recipes[id]?.type === "Vegetarisch").length;
+  const need = Math.min(3, Math.ceil(active.length * 0.42)),
+    fishGoal = active.length >= 4 ? 1 : 0;
   if (
     fish > 1 ||
-    remaining < Math.max(0, 3 - veg) + Number(!fish) ||
-    fixed.some((id) => id != null && (rate(id) === 5 || recent.has(id))) ||
-    fixed.some((id, i) => id !== null && i < 5 && recipes[id].min > 30)
+    remaining < Math.max(0, need - veg) + Math.max(0, fishGoal - fish) ||
+    fixed.some(
+      (id, i) =>
+        id != null &&
+        !off(week + i) &&
+        (rate(id) === 5 ||
+          recent.has(id) ||
+          (limitFor(i) && recipes[id].min > limitFor(i))),
+    )
   )
     return null;
   const pool = allRecipes().filter(
@@ -258,8 +275,8 @@ function suggest() {
     fixed.forEach((id) => {
       if (id !== null) count(recipes[id]);
     });
-    let needsVeg = Math.max(0, 3 - veg),
-      needFish = !fish;
+    let needsVeg = Math.max(0, need - veg),
+      needFish = fishGoal > fish;
     const slots = ids
       .map((id, i) => (id === null ? i : -1))
       .filter((i) => i >= 0)
@@ -269,11 +286,24 @@ function suggest() {
       const candidates = pool.filter(
         (r) =>
           !ids.includes(r.id) &&
-          (i >= 5 || r.min <= 30) &&
+          (!limitFor(i) || r.min <= limitFor(i)) &&
           (kind ? r.type === kind : r.type !== "Fisch"),
       );
       const score = (r) =>
-        Math.random() * 5 +
+        Math.random() * 6 +
+        (pref("kids")[r.id] ? (pref("kids")[r.id] - 3) * 2 : 0) +
+        ([ids[i - 1], ids[i + 1]].some((id) => nearMeals(r, recipes[id]))
+          ? -18
+          : 0) +
+        (r.variation &&
+        ids.some((id) => recipes[id]?.variation && id % 10 === r.id % 10)
+          ? -10
+          : 0) +
+        r.items.reduce(
+          (s, x) =>
+            s + (pref("inventory")[priceKey(x.name, x.unit)]?.q ? 3 : 0),
+          0,
+        ) +
         [0, 4, 2, -1, -4, -100][rate(r.id)] +
         (bases.has(starch(r)) ? -4 : 2) +
         (i >= 5 && r.min > 30 ? 5 : 0) +
@@ -299,11 +329,13 @@ function suggest() {
   return null;
 }
 function generateWeek() {
-  proposal = suggest();
+  proposal = planPreview();
   show(
     "<h2>Neue Woche</h2><p>" +
       range() +
-      " · Mindestens drei vegetarische Gerichte, einmal Fisch und werktags maximal 30 Minuten. Kein Gericht aus den vier Wochen davor oder danach.</p>" +
+      " · Mit euren Zeiten, Bewertungen und Vorräten. Fixierte Tage bleiben erhalten.</p>" +
+      (proposal ? priceHint(proposal) : "") +
+      btn("options", "Zeiten & Budget") +
       plan
         .map((id, i) =>
           btn(
@@ -313,7 +345,7 @@ function generateWeek() {
               " · " +
               (pinned(i) ? "Fixiert" : "Fixieren") +
               "</span><b>" +
-              recipes[proposal?.[i] ?? id].title +
+              titleFor(off(week + i) || (proposal?.[i] ?? id)) +
               "</b>",
             "",
             pinned(i) ? "pick fixed-day" : "pick",
@@ -329,7 +361,9 @@ function generateWeek() {
 function applyWeek() {
   if (!proposal) return;
   const checks = { ...state[week]?.checks };
-  for (const k in checks) if (plan[+k[0]] !== proposal[+k[0]]) delete checks[k];
+  for (const k in checks)
+    if (!/^\d-\d+-L:/.test(k) && plan[+k[0]] !== proposal[+k[0]])
+      delete checks[k];
   state[week] = { plan: proposal, checks };
   save("Neue Woche");
   modal.close();
@@ -467,7 +501,9 @@ function extraForm() {
 }
 function stockForm() {
   show(
-    '<h2>Standardvorräte</h2><p>Diese Zutaten bleiben in allen Wochen ausgeblendet, bis du sie hier wieder freigibst. Die Rezepte behalten ihre Mengen.</p><form id="inventory">' +
+    "<h2>Vorräte</h2>" +
+      btn("qty", "Vorratsmengen verwalten", "", "primary") +
+      '<h3>Immer vorhanden</h3><p>Diese Zutaten bleiben in allen Wochen ausgeblendet, bis du sie hier wieder freigibst. Die Rezepte behalten ihre Mengen.</p><form id="inventory">' +
       input("stock", "Zutat", "", 'required maxlength="70" list="foods"') +
       '<datalist id="foods">' +
       [...new Set(allRecipes().flatMap((r) => r.items.map((x) => x.name)))]
@@ -506,7 +542,9 @@ function packView() {
               " für CHF " +
               x.cost.toFixed(2) +
               " · Rest " +
-              labelAmount(x, x.leftover),
+              labelAmount(x, x.leftover) +
+              " " +
+              esc(pref("sources")[priceKey(x.name, x.unit)] || ""),
             "",
             "put",
           ),
@@ -516,6 +554,7 @@ function packView() {
   );
 }
 function priceForm(index) {
+  selectedPrice = null;
   const x = rows[index];
   show(
     "<h2>" +
@@ -535,10 +574,16 @@ function priceForm(index) {
       ) +
       submit("Speichern") +
       "</form>" +
+      '<details class="kitchen"><summary>Coop / Migros · Barcode</summary><p><a href="https://prices.openfoodfacts.org/" target="_blank" rel="noopener">Open Prices</a> · gemeldete Preise, ohne Aktualitätsgarantie. Nur der Barcode wird zur Produktsuche verwendet.</p><input id="barcode" inputmode="numeric" aria-label="Barcode" placeholder="EAN">' +
+      btn("offers:" + index, "Preise suchen") +
+      '<div id="offers"></div></details>' +
       btn("stockrow:" + index, "Schon vorhanden · als Vorrat merken"),
   );
   $("#pricing").onsubmit = (e) => {
     e.preventDefault();
+    if (selectedPrice)
+      write("sources")[priceKey(x.name, x.unit)] = selectedPrice;
+    else delete write("sources")[priceKey(x.name, x.unit)];
     write("prices")[priceKey(x.name, x.unit)] = {
       size: +val(e.target, "size"),
       cost: +val(e.target, "cost"),
@@ -570,7 +615,8 @@ function addShoppingUI() {
     .join("");
   $(".scroll").insertAdjacentHTML(
     "afterbegin",
-    '<div class="budget">' +
+    (pref("budget").max ? priceHint(plan) : "") +
+      '<div class="budget">' +
       btn(
         "packages",
         icon("stock") + "≈ CHF " + total.toFixed(2) + icon("next"),
@@ -649,7 +695,7 @@ function cook(id, step = 0) {
   show(
     `<div class="cook"><h2>${r.title}</h2><p>Schritt ${step + 1} von ${r.steps.length}</p><progress max="${r.steps.length}" value="${step + 1}"></progress><div class="instruction">${s}</div>
  <div class="duo">${btn(step ? "backstep" : "close", step ? "Zurück" : "Schliessen")}${btn(step === r.steps.length - 1 ? "close" : "nextstep", step === r.steps.length - 1 ? "Fertig" : "Weiter", "", "primary")}</div>
- <details open><summary>Mengen für 4 Personen</summary>${r.items.map((x) => '<div class="ingredient">' + x.name + "<b>" + labelAmount(x, x.q) + "</b></div>").join("")}</details>
+ <details open><summary>Mengen für ${portionLabel()}</summary>${r.items.map((x) => '<div class="ingredient">' + x.name + "<b>" + labelAmount(x, x.q) + "</b></div>").join("")}</details>
  <div id="awakeInfo"></div></div>` + timerForm(time?.[1] || 5),
   );
   tick();
@@ -955,6 +1001,7 @@ function moreActions(action, n) {
       applyWeek();
       break;
     case "pin":
+      if (off(week + n)) return true;
       write("pins")[week + "-" + n] = !pinned(n);
       save("Fixierung");
       generateWeek();
@@ -1048,7 +1095,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v13";
+const CACHE_NAME = "tischzeit-v14";
 try {
   document.documentElement.classList.toggle(
     "night",

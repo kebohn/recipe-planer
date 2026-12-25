@@ -10,7 +10,7 @@ vm.runInNewContext(
 );
 for (let m = 1; m <= 12; m++) {
   const list = ctx.seasonalRecipes(m);
-  assert.equal(list.length, 100);
+  assert.equal(list.length, 250);
   for (const [id, r] of list.entries()) {
     assert.equal(r.id, id);
     assert.equal(r.steps.length, 3);
@@ -50,7 +50,7 @@ for (let m = 1; m <= 12; m++) {
 assert.match(ctx.seasonalRecipes(5)[16].title, /Spargel/);
 assert.match(ctx.seasonalRecipes(7)[16].title, /Zucchetti/);
 assert.match(ctx.seasonalRecipes(10)[16].title, /Kürbis/);
-console.log("1200 Kombinationen geprüft");
+console.log("3000 Kombinationen geprüft");
 const seen = new Set();
 for (let i = 0; i < 55; i++) {
   const w = Date.UTC(2026, 11, 21) / 86400000 + i * 7;

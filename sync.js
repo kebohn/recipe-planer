@@ -60,6 +60,7 @@ function familyMenu() {
     show(
       "<h2>Familienplan</h2><p>Auf dem ersten Gerät startest du den Familienplan mit deinen aktuellen Wochen und Einkaufslisten. Der lokale Stand bleibt separat erhalten.</p>" +
         btn("create", "Familienplan starten", "", "primary") +
+        btn("loginKey", "Mit Passkey anmelden") +
         githubButton() +
         "<h3>Schon einen Familienplan?</h3><p>Öffne auf dem verbundenen Gerät «Familienplan» und wähle «Gerät hinzufügen».</p>" +
         '<form id="pairing"><label for="paircode">Einmalcode</label><input id="paircode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="XXXXX XXXXX" required><button class="primary" type="submit">Gerät verbinden</button><p role="alert"></p></form>',
@@ -71,6 +72,7 @@ function familyMenu() {
     '<section id="devicePanel"><h2>Familienplan</h2>' +
       (revision
         ? "<p>Verbinde weitere Geräte einmalig per Code. Sie können den Wochenplan und die Einkaufsliste lesen und bearbeiten.</p>" +
+          btn("registerKey", "Persönlichen Passkey erstellen") +
           btn("pair", "Gerät hinzufügen", "", "primary") +
           '<div id="pairResult" role="status"></div>'
         : "<p>Verbindung wird hergestellt. Prüfe bei Problemen die Internetverbindung.</p>") +
@@ -246,7 +248,11 @@ function merge(before, mine, remote) {
     for (const k of Object.keys(b.checks))
       if (b.checks[k] !== a?.checks[k]) checks[k] = b.checks[k];
     for (const k of Object.keys(checks))
-      if (!k.startsWith(k[0] + "-" + next[+k[0]] + "-")) delete checks[k];
+      if (
+        !/^\d-\d+-L:/.test(k) &&
+        !k.startsWith(k[0] + "-" + next[+k[0]] + "-")
+      )
+        delete checks[k];
     output[w] = { plan: next, checks };
   }
   return output;
@@ -266,7 +272,7 @@ function refreshFamily() {
       [
         ...seasonalRecipes(monthCH),
         ...Object.values(pref("custom")).map(customRecipe),
-      ].map((r) => [r.id, r]),
+      ].map((r) => [r.id, scaled(r)]),
     );
     plan = state[week]?.plan || base;
     return;

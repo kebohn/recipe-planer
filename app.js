@@ -1,37 +1,8 @@
 const $ = (s) => document.querySelector(s);
-const paths = {
-  add: "M5 12h14M12 5v14",
-  stock: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4",
-  cook: "M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 12h2m16 0h2M4 7h16M10 4h4",
-  star: "M12 2l3 6.4 7 .9-5 5 1.2 7L12 18l-6.2 3.3 1.2-7-5-5 7-.9z",
-  today:
-    "M12 2v3m0 14v3M2 12h3m14 0h3M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
-  sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
-  week: "M3 5h18v14H3zM9 5v14m6-14v14",
-  sparkle: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 19 12Q11 11 10 3ZM19 2v6m-3-3h6",
-  history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2",
-  gear: "M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1Z",
-  leaf: "M20 3C17 6 3 2 4 14c.5 8 19 10 16-11ZM2 22l13-13",
-  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
-  down: "M6 9l6 6 6-6",
-
-  calendar:
-    "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1",
-  book: "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
-  bag: "M3 9h18l-2 12H5zM8 10V7a4 4 0 0 1 8 0v3",
-  people:
-    "M15 20v-1a6 5 0 0 0-12 0v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 1 0 0 7 M16 4q6 3 0 6m1 4q5 1 4 6",
-  swap: "M3 8h17l-4-4M21 16H4l4 4",
-  time: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2",
-  prev: "M15 6l-6 6 6 6",
-  next: "M9 6l6 6-6 6",
-  close: "M6 6l12 12M6 18L18 6",
-  print: "M6 8V3h12v5M6 17H2V9h20v8h-4M6 14h12v7H6z",
-};
 const icon = (k) =>
-  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
-  paths[k] +
-  '"/></svg>';
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  (glyphs[k] || glyphs.star) +
+  "</svg>";
 const btn = (action, body, label = "", cls = "") =>
   `<button data-a="${action}" class="${cls}" ${label ? 'aria-label="' + label + '" title="' + label + '"' : ""}>${body}</button>`;
 const days =
@@ -89,6 +60,12 @@ const photo = (id) => {
       ? '<img class="photo" alt="" src="' + img + '">'
       : '<span class="photo blank">' + icon("book") + "</span>";
   }
+  if (id >= 100) {
+    const b = Math.floor((id - 100) / 10),
+      f = id % 10,
+      sheet = Math.floor(b / 5) + 3 * Math.floor(f / 5);
+    return `<span class="photo" style="background-image:url(menu${sheet}.webp);background-size:500% 500%;background-position:${(f % 5) * 25}% ${(b % 5) * 25}%"></span>`;
+  }
   if (id >= 43) {
     const n = (id - 43) % 9;
     return `<span class="photo" style="background-image:url(food${6 + Math.floor((id - 43) / 9)}.webp);background-position:${(n % 3) * 50}% ${Math.floor(n / 3) * 50}%"></span>`;
@@ -110,7 +87,16 @@ function initialCalendarMode() {
   if (path === "tag.html") return "daily";
   if (path === "monat.html") return "monthly";
   const mode = new URLSearchParams(location.search).get("ansicht");
-  return mode === "monat" ? "monthly" : mode === "tag" ? "daily" : "weekly";
+  if (mode === "monat") return "monthly";
+  if (mode === "tag") return "daily";
+  try {
+    if (
+      path !== "index.html" &&
+      ["daily", "monthly"].includes(localStorage.tischStart)
+    )
+      return localStorage.tischStart;
+  } catch {}
+  return "weekly";
 }
 let calendarMode = initialCalendarMode(),
   focusDate = today;
@@ -196,9 +182,10 @@ function monthGrid() {
     ids.forEach((id, i) => {
       const day = w + i;
       const r = menus.get(season)[id] || recipes[id];
+      const skip = off(day);
+      const caption = skip ? titleFor(skip) : r.title;
       const number = new Date(day * DAY).getUTCDate();
-      const label =
-        calendarLabel(day) + " · " + r.title + " · " + r.min + " Min.";
+      const label = calendarLabel(day) + " · " + caption;
       const cls =
         "month-meal" +
         (day < start || day >= end ? " outside" : "") +
@@ -209,9 +196,13 @@ function monthGrid() {
         "<b>" +
           number +
           "</b>" +
-          photo(id) +
+          (skip
+            ? '<span class="photo blank">' +
+              icon(skip === "away" ? "sun" : "cook") +
+              "</span>"
+            : photo(id)) +
           '<span class="dish-name">' +
-          r.title +
+          caption +
           "</span>",
         label,
         cls,
@@ -246,7 +237,7 @@ function render() {
     [
       ...seasonalRecipes(monthCH),
       ...Object.values(pref("custom")).map(customRecipe),
-    ].map((r) => [r.id, r]),
+    ].map((r) => [r.id, scaled(r)]),
   );
   cycle = ((((week - Date.UTC(2026, 11, 21) / DAY) / 7) % 5) + 5) % 5;
   base = weekDefaults(week, pref("ratings"));
@@ -304,14 +295,19 @@ function render() {
 function row(id, i) {
   const r = recipes[id],
     active = week + i === today;
-  return `<article class="flex items-center ${active ? "today" : ""}">
+  const skip = off(week + i);
+  return `<article data-index-day="${i}" class="flex items-center ${active ? "today" : ""}">
     ${btn(
       "show:" + i,
       `<span class="date-tile"><span>${days[i].slice(0, 2)}</span><b>${date(i).getUTCDate()}</b></span>` +
-        photo(id) +
+        (skip
+          ? '<span class="photo blank">' +
+            icon(skip === "away" ? "sun" : "cook") +
+            "</span>"
+          : photo(id)) +
         `<span class="info min-w-0">
     <span class="day">${active ? "Heute" : days[i]}</span>
-    <span class="title block">${r.title}</span>${meta(r)}</span>`,
+    <span class="title block">${skip ? titleFor(skip) : r.title}</span>${skip ? "" : meta(r)}${skip === "away" ? "" : slotNote(week + i)}</span>`,
       "",
       "meal flex-1 min-w-0",
     )}
@@ -340,7 +336,7 @@ function results() {
       ...allRecipes()
         .filter((r) => r.id >= 1000)
         .reverse(),
-      ...allRecipes().slice(40, 100),
+      ...allRecipes().slice(40, 250),
       ...allRecipes().slice(0, 40),
     ]
       .filter(
@@ -360,7 +356,11 @@ function results() {
       .map((r) => {
         const other = plan.indexOf(r.id);
         return btn(
-          (target < 0 ? "detail:" : "choose:") + r.id,
+          (modal.open && lunchTarget !== null
+            ? "lunchPick:"
+            : target < 0
+              ? "detail:"
+              : "choose:") + r.id,
           photo(r.id) +
             "<span>" +
             r.title +
@@ -388,9 +388,17 @@ function dailyMeal() {
   const i = focusDate - week,
     id = plan[i],
     r = recipes[id];
+  if (off(focusDate))
+    return (
+      '<div class="daily-view"><h2>' +
+      titleFor(off(focusDate)) +
+      "</h2>" +
+      dayActions(i) +
+      "</div>"
+    );
   return `<div class="daily-view">
   <section class="daily-hero">
-   ${photo(id)}
+   ${btn("enlarge:" + id, photo(id), "Foto vergrössern", "zoom")}
    <div class="daily-summary">
 
     <h2>${r.title}</h2>${meta(r)}
@@ -402,19 +410,23 @@ function dailyMeal() {
     ${btn("show:" + i, icon("star"), "Rezeptdetails und Bewertung")}
    </div>
   </section>
-  ${recipeInstructions(r)}
+  ${dayActions(i)}${recipeInstructions(r)}
   ${seasonInfo([id])}
  </div>`;
 }
 function recipeInstructions(r) {
   const id = r.id;
   return (
+    mealTime(r) +
+    tips(r) +
     (id === 40
       ? '<p>Mit etwa 450 g gekochten, abgetropften Linsen statt 200 g trockenen dauert der Salat rund 20 Minuten. Pfeffer aus dem Vorrat verwenden.</p><p>Nach dem <a style="text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat">Rezept von die Essperten</a>.</p>'
       : id === 42
         ? "<p>Etwa 15 Minuten Vorbereitung, den Rest übernimmt der Ofen.</p>"
         : "") +
-    '<div class="directions"><section><h3>Zutaten für 4 Personen</h3>' +
+    '<div class="directions"><section><h3>Zutaten · ' +
+    portionLabel() +
+    "</h3>" +
     r.items
       .map(
         (x) =>
@@ -462,7 +474,9 @@ function detail(id, i) {
           ) + btn("swap:" + i, icon("swap") + "Rezept tauschen")
         : btn("assign:" + id, "In Wochenplan aufnehmen", "", "primary")) +
       btn("cook:" + id, "Kochmodus", "", "cookbtn") +
+      (i >= 0 ? dayActions(i) : "") +
       ratingPanel(id) +
+      kidPanel(id) +
       (id >= 1000 ? btn("editrecipe:" + id, "Bearbeiten") : "") +
       recipeInstructions(r),
   );
@@ -496,17 +510,14 @@ let rows = [],
 function shopping() {
   const items = new Map(),
     checks = state[week]?.checks || {};
-  plan.forEach((id, i) => {
+  needs(plan, (name, unit, q, i, id, midday) => {
     if (multi ? !chosenDays.includes(i) : selected !== -1 && selected !== i)
       return;
-    recipes[id].items.forEach(({ name, q, unit }) => {
-      if (stockMatch(name)) return;
-      const itemKey = priceKey(name, unit);
-      if (!items.has(itemKey))
-        items.set(itemKey, { name, unit, parts: [], g: group(name) });
-      const key = i + "-" + id + "-" + name;
-      items.get(itemKey).parts.push({ q, key, done: !!checks[key], i });
-    });
+    const key = i + "-" + id + "-" + (midday ? "L:" : "") + name,
+      itemKey = priceKey(name, unit);
+    if (!items.has(itemKey))
+      items.set(itemKey, { name, unit, parts: [], g: group(name) });
+    items.get(itemKey).parts.push({ q, key, done: !!checks[key], i });
   });
   rows = [...items.values()].sort(
     (a, b) => a.g - b.g || a.name.localeCompare(b.name, "de"),
@@ -519,7 +530,7 @@ function shopping() {
   $("aside").innerHTML =
     `<div class="panel"><div class="shophead"><h2>${icon("bag")} ${view ? (done === total ? "Alles eingekauft" : "Noch " + (total - done) + " Artikel") : "Einkaufsliste"}</h2><div class="flex items-center gap-1">${btn("remaining", openOnly ? "Alle" : "Offene", openOnly ? "Alle anzeigen" : "Nur offene Artikel", openOnly ? "active-filter" : "")}${btn("print", icon("print"), "Liste drucken")}</div></div>
  <div class="pills flex items-center">${["Woche", ...days.map((d) => d.slice(0, 2))].map((s, i) => btn("day:" + (i - 1), s, "", i - 1 === selected ? "on" : "")).join("")}</div>
- <div class="summary">${selected < 0 ? "Ganze Woche" : days[selected] + " · " + recipes[plan[selected]].title}</div>
+ <div class="summary">${selected < 0 ? "Ganze Woche" : days[selected] + " · " + titleFor(off(week + selected) || plan[selected]) + (off(week + selected) === "away" ? "" : slotNote(week + selected))}</div>
  <div class="progress flex items-center gap-3"><progress value="${done}" max="${total || 1}"></progress>${done} / ${total}</div></div><div class="scroll">${rows
    .map(({ name, unit, parts, g }, idx) => {
      const left = parts.filter((p) => !p.done),
@@ -543,13 +554,14 @@ function shopping() {
   addShoppingUI();
 }
 function choose(i, id) {
+  slotSet(i, null, false, false);
   const next = plan.slice(),
     other = next.indexOf(id);
   if (other >= 0) next[other] = next[i];
   next[i] = id;
   const checks = state[week]?.checks || {};
   for (const k of Object.keys(checks))
-    if (next[+k[0]] !== plan[+k[0]]) delete checks[k];
+    if (!/^\d-\d+-L:/.test(k) && next[+k[0]] !== plan[+k[0]]) delete checks[k];
   focusDate = week + i;
   state[week] = { plan: next, checks };
   save();
@@ -614,7 +626,7 @@ document.onclick = (e) => {
   if (!b?.dataset.a) return;
   const [action, value] = b.dataset.a.split(":"),
     n = +value;
-  if (moreActions(action, n)) return;
+  if (extraAction(action, n) || moreActions(action, n)) return;
   switch (action) {
     case "github":
       return beginGitHub();
@@ -632,6 +644,7 @@ document.onclick = (e) => {
       return modal.close();
     case "show":
       focusDate = week + n;
+      if (off(week + n)) return slotPanel(n);
       return detail(plan[n], n);
     case "detail":
       return detail(n, -1);
@@ -652,12 +665,18 @@ document.onclick = (e) => {
     case "put":
       return choose(n, assigning);
     case "swap":
+      lunchTarget = null;
       focusDate = week + n;
       target = n;
       show(
         "<h2>" +
           days[n] +
-          " tauschen</h2><p>Ersetzt «" +
+          " tauschen</h2>" +
+          btn(
+            "slot:" + n,
+            icon("calendar") + " Mittag · Resten · Auswärts · Verschieben",
+          ) +
+          "<p>Ersetzt «" +
           recipes[plan[n]].title +
           "» in dieser Woche.</p>" +
           search(),
@@ -703,6 +722,7 @@ document.onclick = (e) => {
     case "calendarDay":
       focusCalendar(n);
       render();
+      if (off(n)) return slotPanel(n - week);
       return detail(plan[n - week], n - week);
     case "jump":
       focusDate = week + n;
@@ -740,4 +760,14 @@ document.onclick = (e) => {
   render();
   window.scrollTo(0, 0);
 };
+const requestedDate = new URLSearchParams(location.search).get("datum");
+if (
+  /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) &&
+  Number.isFinite(Date.parse(requestedDate))
+)
+  focusCalendar(Date.parse(requestedDate) / DAY);
+modal.addEventListener("close", () => {
+  lunchTarget = null;
+});
+initGestures();
 render();

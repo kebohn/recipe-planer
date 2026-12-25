@@ -8,7 +8,16 @@ if (!index.includes(base + ".js") || !index.includes(base + ".css"))
   throw Error("Update asset names in index.html");
 writeFileSync(
   base + ".js",
-  ["recipes.js", "season.js", "plus.js", "app.js", "sync.js"]
+  [
+    "passkey-client.js",
+    "icons.js",
+    "family.js",
+    "recipes.js",
+    "season.js",
+    "plus.js",
+    "app.js",
+    "sync.js",
+  ]
     .map(read)
     .join("\n;\n"),
 );

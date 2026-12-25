@@ -49,6 +49,21 @@ function valid(data: any) {
         (typeof v.image === "string" &&
           v.image.length < 65000 &&
           /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(v.image))),
+    kids: (v) => Number.isInteger(v) && v >= 0 && v <= 5,
+    portions: (v) => Number.isFinite(v) && v >= 0 && v <= 20,
+    limits: (v) => Number.isInteger(v) && v >= 0 && v <= 240,
+    budget: (v) => Number.isFinite(v) && v >= 0 && v <= 99999,
+    inventory: (v) =>
+      v &&
+      clean(v.name, 100) &&
+      clean(v.unit, 15) &&
+      Number.isFinite(v.q) &&
+      v.q >= 0 &&
+      v.q <= 100000,
+    slots: (v) =>
+      ["out", "left", "away"].includes(v) ||
+      (Number.isSafeInteger(v) && v >= 0 && (v < 250 || m.custom?.[v])),
+    sources: (v) => clean(v, 140),
     ratings: (v) => Number.isInteger(v) && v >= 0 && v <= 5,
     extra: (v) =>
       item(v) &&
@@ -89,7 +104,7 @@ function valid(data: any) {
         new Set(w.plan).size === 7 &&
         w.plan.every(
           (x: number) =>
-            Number.isSafeInteger(x) && x >= 0 && (x < 100 || m.custom?.[x]),
+            Number.isSafeInteger(x) && x >= 0 && (x < 250 || m.custom?.[x]),
         ) &&
         map(w.checks) &&
         Object.entries(w.checks).every(
@@ -244,6 +259,43 @@ export async function sync(req: Request, db: D1Database, configKey?: string) {
     .bind(token)
     .first<{ room: string }>();
   const room = device?.room ?? token;
+  if (input.action === "passkey")
+    return (await import("./passkeys.ts")).passkey(input, db, room, token);
+  if (input.action === "barcode") {
+    if (!/^\d{8,14}$/.test(input.code)) return reply({}, 400);
+    try {
+      const data: any = await (
+        await fetch(
+          "https://prices.openfoodfacts.org/api/v1/prices?product_code=" +
+            input.code +
+            "&size=100",
+          { signal: AbortSignal.timeout(8500) },
+        )
+      ).json();
+      const offers = data.items
+        .filter(
+          (x: any) =>
+            x.product?.code === input.code &&
+            x.currency === "CHF" &&
+            /migros|coop/i.test(x.location?.osm_name) &&
+            x.price > 0,
+        )
+        .sort((a: any, b: any) => b.date.localeCompare(a.date))
+        .slice(0, 12)
+        .map((x: any) => ({
+          name: x.product.product_name,
+          store: x.location.osm_name,
+          place: x.location.osm_address_city,
+          date: x.date,
+          price: x.price,
+          q: x.product.product_quantity,
+          unit: x.product.product_quantity_unit,
+        }));
+      return reply({ offers });
+    } catch {
+      return reply({ offers: [] });
+    }
+  }
   if (input.action === "github") return githubLogin(input, db, room, configKey);
   if (input.action === "pair") {
     if (

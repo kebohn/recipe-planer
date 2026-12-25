@@ -65,10 +65,15 @@ const own = {
   items: [{ q: 300, name: "Reis", unit: "g" }],
 };
 const full = {
-  20000: { plan: [1001, 99, 3, 4, 5, 6, 7], checks: {} },
+  20000: { plan: [1001, 249, 3, 4, 5, 6, 7], checks: {} },
   meta: {
     custom: { 1001: own },
     ratings: { 99: 1 },
+    kids: { 249: 2 },
+    portions: { adults: 2, kids: 2, share: 0.5 },
+    slots: { "20000-l": 180, "20001-d": "out" },
+    limits: { 0: 25 },
+    budget: { max: 120 },
     pins: { "20000-0": true },
   },
 };

@@ -1,4 +1,4 @@
-const CACHE = "tischzeit-v13";
+const CACHE = "tischzeit-v14";
 const files = [
   "./",
   "index.html",
@@ -7,8 +7,8 @@ const files = [
   "anmelden.html",
   "kalender.html",
   "style.css",
-  "tischzeit-13.css",
-  "tischzeit-13.js",
+  "tischzeit-14.css",
+  "tischzeit-14.js",
   "manifest.webmanifest",
   "favicon.svg",
   "favicon.png",
@@ -18,6 +18,7 @@ const files = [
   "app512.png",
   "fonts/dm-sans.woff2",
   "fonts/fraunces.woff2",
+  ...Array.from({ length: 6 }, (_, i) => "menu" + i + ".webp"),
   ...Array.from({ length: 13 }, (_, i) => "food" + i + ".webp"),
 ];
 self.addEventListener("install", (e) =>
