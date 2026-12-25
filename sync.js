@@ -35,7 +35,7 @@ function remember() {
   } catch {}
 }
 function familyMenu() {
-  if (creating) return;
+  if (creating && !revision) return;
   if (!familyKey)
     return show(
       "<h2>Plan teilen</h2><p>Erstelle einen gemeinsamen Plan aus deinen bisherigen Wochen und Einkaufslisten. Dein lokaler Stand bleibt separat erhalten.</p><p>Alle mit dem Link können den Plan lesen und bearbeiten. Teile ihn nur mit deiner Familie.</p>" +
