@@ -92,7 +92,10 @@ const photo = (id) => {
 };
 const meta = (r, showStars = true) =>
   `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>${showStars ? starSummary(r.id) : ""}`;
-let calendarMode = "weekly",
+let calendarMode =
+    new URLSearchParams(location.search).get("ansicht") === "monat"
+      ? "monthly"
+      : "weekly",
   focusDate = today;
 const calendarMonday = (day) =>
   day - ((new Date(day * DAY).getUTCDay() + 6) % 7);
@@ -586,6 +589,8 @@ document.onclick = (e) => {
   switch (action) {
     case "github":
       return beginGitHub();
+    case "retrySync":
+      return reconcile();
     case "family":
       return familyMenu();
     case "create":

@@ -1,6 +1,6 @@
 # Tischzeit
 
-[Wochenplan öffnen](https://kebohn.github.io/recipe-planer/)
+[Wochenplan öffnen](https://kebohn.github.io/recipe-planer/) · [Monatskalender öffnen](https://kebohn.github.io/recipe-planer/kalender.html)
 
 Eine deutschsprachige Familienküche für vier Personen. Pro Tag ist ein Hauptgericht vorgesehen. Die Garzeiten sind Schätzungen. Mengen nach Appetit anpassen. Bilder sind KI-generierte Serviervorschläge.
 

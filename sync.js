@@ -18,6 +18,13 @@ function status(message) {
     btn("family", icon("people") + "Familienplan") +
     '<span role="status"></span>';
   $("#sharing span").textContent = message;
+  const notice = $("#pendingPlan p");
+  if (notice)
+    notice.textContent =
+      message === "Lädt …"
+        ? "Der Familienplan wird geladen …"
+        : message +
+          ". Auf diesem Gerät ist noch keine Offline-Kopie verfügbar. Sobald die Verbindung steht, erscheint dein Kalender automatisch.";
   if (!familyKey) {
     $("footer").textContent =
       "Tischzeit · Änderungen bleiben in diesem Browser.";
@@ -25,6 +32,16 @@ function status(message) {
   }
   $("footer").textContent =
     "Tischzeit · Verbundene Geräte teilen Plan und Einkaufsliste.";
+}
+function awaitFamily() {
+  const main = $("main");
+  main.inert = false;
+  $("nav").inert = true;
+  main.innerHTML =
+    '<section class="daily-hero" id="pendingPlan"><h1>Kalender</h1><p role="status">Der Familienplan wird geladen …</p>' +
+    btn("retrySync", "Erneut versuchen", "", "primary") +
+    btn("family", "Familienplan öffnen") +
+    "</section>";
 }
 function remember() {
   try {
@@ -111,8 +128,7 @@ async function joinDevice(event) {
     familyKey = key;
     remember();
     modal.close();
-    $("main").inert = true;
-    $("main").innerHTML = "";
+    awaitFamily();
     status("Lädt …");
   } catch {
     note.textContent =
@@ -334,6 +350,7 @@ async function reconcile() {
       if (!revision) {
         remember();
         $("main").inert = false;
+        $("nav").inert = false;
         if (invite) history.replaceState(null, "", location.pathname);
       }
       lastSaved = structuredClone(state);
@@ -374,8 +391,7 @@ if (new URLSearchParams(location.search).has("state")) {
   finishGitHub();
 } else if (familyKey) {
   if (!restore()) {
-    $("main").inert = true;
-    $("main").innerHTML = "";
+    awaitFamily();
     status("Lädt …");
   } else status(dirty ? "Lokal vorgemerkt" : "Gespeicherter Stand");
   reconcile();

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kalender · Tischzeit</title>
+    <link rel="icon" href="favicon.svg" />
+    <style>
+      body {
+        margin: 12vh auto;
+        max-width: 28rem;
+        padding: 1rem;
+        background: #faf8f2;
+        color: #19392f;
+        text-align: center;
+        font: 1rem/1.5 system-ui;
+      }
+      h1 {
+        font:
+          bold 2rem Georgia,
+          serif;
+      }
+      a {
+        display: inline-block;
+        background: #17583f;
+        color: white;
+        padding: 0.8rem 1rem;
+        border-radius: 1rem;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <img width="66" height="66" src="favicon.svg" alt="" />
+    <h1>Tischzeit · Kalender</h1>
+    <p role="status">Die Monatsansicht wird geladen …</p>
+    <a href="./?ansicht=monat">Kalender öffnen</a>
+    <script>
+      // Older workers ignore query strings and may still serve the pre-calendar app.
+      const openCalendar = () =>
+        location.replace(document.querySelector("a").href);
+      async function start() {
+        const sw = navigator.serviceWorker;
+        if (!sw?.controller) return openCalendar();
+        sw.addEventListener("controllerchange", openCalendar, { once: true });
+        const channel = new MessageChannel();
+        channel.port1.onmessage = (e) => {
+          if (e.data === "calendar-ready") openCalendar();
+        };
+        sw.controller.postMessage("calendar-check", [channel.port2]);
+        const reg = await sw.getRegistration();
+        if (reg && navigator.onLine) await reg.update();
+      }
+      const fallback = () => {
+        document.querySelector("p").textContent =
+          "Das Update dauert länger. Prüfe deine Verbindung oder öffne den gespeicherten Stand.";
+      };
+      setTimeout(fallback, 12000);
+      start().catch(fallback);
+    </script>
+  </body>
+</html>

@@ -1,7 +1,8 @@
-const CACHE = "tischzeit-v9";
+const CACHE = "tischzeit-v10";
 const files = [
   "./",
   "index.html",
+  "kalender.html",
   "style.css",
   "plus.css",
   "manifest.webmanifest",
@@ -32,6 +33,7 @@ self.addEventListener("install", (e) =>
             }),
         ),
       );
+      await self.skipWaiting();
     })(),
   ),
 );
@@ -57,4 +59,9 @@ self.addEventListener("fetch", (e) => {
       return (await cache.match(url.href)) || fetch(req);
     })(),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "calendar-check")
+    event.ports[0]?.postMessage("calendar-ready");
 });

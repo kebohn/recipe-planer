@@ -1029,7 +1029,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v9";
+const CACHE_NAME = "tischzeit-v10";
 try {
   document.documentElement.classList.toggle(
     "night",
@@ -1151,8 +1151,23 @@ async function detectInstallation() {
   } catch {}
 }
 window.addEventListener("pageshow", detectInstallation);
-if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  const sw = navigator.serviceWorker;
+  if (sw.controller)
+    sw.addEventListener(
+      "controllerchange",
+      () => {
+        const button = document.createElement("button");
+        button.className = "primary";
+        button.id = "updateReady";
+        button.textContent = "Neue Version laden";
+        button.onclick = () => location.reload();
+        document.querySelector("header").after(button);
+      },
+      { once: true },
+    );
+  sw.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
+}
 document.querySelector("dialog").addEventListener("close", () => {
   if (cooking && autoAwake) setAwake(false);
   cooking = null;
