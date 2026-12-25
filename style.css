@@ -732,3 +732,28 @@ ol {
     display: none;
   }
 }
+#paircode,
+#pairDisplay {
+  display: block;
+  width: 100%;
+  font: 600 clamp(18px, 5vw, 25px) monospace;
+  letter-spacing: 0.07em;
+  padding: 14px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-transform: uppercase;
+  text-align: center;
+}
+#pairDisplay {
+  background: var(--mint);
+  color: var(--green);
+}
+#pairing label {
+  border: none;
+}
+#pairing [role="alert"] {
+  color: #a3361c;
+}
+#devicePanel button:disabled {
+  opacity: 0.6;
+}

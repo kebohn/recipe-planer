@@ -279,7 +279,7 @@ document.onchange = (e) => {
 };
 document.onclick = (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
+  if (!b?.dataset.a) return;
   const [action, value] = b.dataset.a.split(":"),
     n = +value;
   switch (action) {
@@ -287,8 +287,8 @@ document.onclick = (e) => {
       return familyMenu();
     case "create":
       return createFamily();
-    case "copy":
-      return copyLink();
+    case "pair":
+      return issueCode();
     case "leave":
       return leaveFamily();
     case "close":

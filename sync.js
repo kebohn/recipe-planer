@@ -1,4 +1,4 @@
-// The secret stays in the URL fragment and is sent only in the POST body.
+// Existing family links still work. New devices use one-time pairing codes.
 const endpoint = "https://tischzeit-sync-kb.awareforge34.chatgpt.site/plan";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let familyKey = "",
@@ -12,14 +12,11 @@ try {
 } catch {}
 const invite = location.hash.match(/^#familie=([a-f0-9]{64})$/)?.[1];
 if (invite) familyKey = invite;
-const link = () =>
-  location.origin + location.pathname + "#familie=" + familyKey;
+
 function status(message) {
   $("#sharing").innerHTML =
-    btn(
-      "family",
-      icon("people") + (familyKey ? "Familienplan" : "Plan teilen"),
-    ) + '<span role="status"></span>';
+    btn("family", icon("people") + "Familienplan") +
+    '<span role="status"></span>';
   $("#sharing span").textContent = message;
   if (!familyKey) {
     $("footer").textContent =
@@ -27,7 +24,7 @@ function status(message) {
     return;
   }
   $("footer").textContent =
-    "Tischzeit · Alle mit dem Familienlink können diesen Plan bearbeiten.";
+    "Tischzeit · Verbundene Geräte teilen Plan und Einkaufsliste.";
 }
 function remember() {
   try {
@@ -36,31 +33,93 @@ function remember() {
 }
 function familyMenu() {
   if (creating && !revision) return;
-  if (!familyKey)
-    return show(
-      "<h2>Plan teilen</h2><p>Erstelle einen gemeinsamen Plan aus deinen bisherigen Wochen und Einkaufslisten. Dein lokaler Stand bleibt separat erhalten.</p><p>Alle mit dem Link können den Plan lesen und bearbeiten. Teile ihn nur mit deiner Familie.</p>" +
-        btn("create", "Familienlink erstellen", "", "primary"),
+  if (!familyKey) {
+    show(
+      "<h2>Familienplan</h2><p>Auf dem ersten Gerät startest du den Familienplan mit deinen aktuellen Wochen und Einkaufslisten. Der lokale Stand bleibt separat erhalten.</p>" +
+        btn("create", "Familienplan starten", "", "primary") +
+        "<h3>Schon einen Familienplan?</h3><p>Öffne auf dem verbundenen Gerät «Familienplan» und wähle «Gerät hinzufügen».</p>" +
+        '<form id="pairing"><label for="paircode">Einmalcode</label><input id="paircode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="XXXXX XXXXX" required><button class="primary" type="submit">Gerät verbinden</button><p role="alert"></p></form>',
     );
+    $("#pairing").onsubmit = joinDevice;
+    return;
+  }
   show(
-    "<h2>Familienplan</h2>" +
+    '<section id="devicePanel"><h2>Familienplan</h2>' +
       (revision
-        ? '<p>Alle mit diesem Link können den Plan und die Einkaufsliste bearbeiten. Bitte nur privat weitergeben.</p><input readonly aria-label="Familienlink" id="url" value="' +
-          link() +
-          '">' +
-          btn("copy", "Link kopieren", "", "primary")
-        : "<p>Verbindung wird hergestellt. Prüfe bei Problemen deinen Familienlink.</p>") +
-      btn("leave", "Auf diesem Gerät zum lokalen Plan wechseln"),
+        ? "<p>Verbinde weitere Geräte einmalig per Code. Sie können den Wochenplan und die Einkaufsliste lesen und bearbeiten.</p>" +
+          btn("pair", "Gerät hinzufügen", "", "primary") +
+          '<div id="pairResult" role="status"></div>'
+        : "<p>Verbindung wird hergestellt. Prüfe bei Problemen die Internetverbindung.</p>") +
+      btn("leave", "Auf diesem Gerät zum lokalen Plan wechseln") +
+      "</section>",
   );
 }
-async function copyLink() {
-  const field = $("#url");
-  field.select();
+async function issueCode() {
+  const area = $("#pairResult"),
+    button = $('[data-a="pair"]');
+  if (!area || button.disabled) return;
+  button.disabled = true;
+  area.textContent = "Code wird erstellt …";
   try {
-    await navigator.clipboard.writeText(field.value);
-    $('[data-a="copy"]').textContent = "Kopiert";
+    const { code, expires } = await request({ action: "pair" });
+    if (!/^[A-HJ-NP-Z2-9]{10}$/.test(code) || !expires) throw Error();
+    area.innerHTML =
+      '<output id="pairDisplay"></output><p>Gib diesen Code auf dem anderen Gerät unter «Familienplan» ein. Nur einmal verwendbar und 10 Minuten gültig. Ein neuer Code ersetzt den bisherigen.</p>';
+    area.querySelector("output").textContent =
+      code.slice(0, 5) + " " + code.slice(5);
+    button.textContent = "Neuen Code erstellen";
+    const output = area.querySelector("output");
+    setTimeout(() => {
+      if (output.isConnected)
+        area.textContent = "Code abgelaufen. Bitte einen neuen erstellen.";
+    }, 600000);
   } catch {
-    $('[data-a="copy"]').textContent = "Markierten Link manuell kopieren";
+    area.textContent =
+      "Code konnte nicht erstellt werden. Bitte erneut versuchen.";
+  } finally {
+    button.disabled = false;
   }
+}
+function deviceKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+}
+async function joinDevice(event) {
+  event.preventDefault();
+  const form = event.currentTarget,
+    button = form.querySelector("button"),
+    note = form.querySelector("p");
+  if (button.disabled || familyKey || creating) return;
+  const code = form
+    .querySelector("input")
+    .value.toUpperCase()
+    .replace(/[\s-]/g, "");
+  if (!/^[A-HJ-NP-Z2-9]{10}$/.test(code)) {
+    note.textContent = "Bitte alle zehn Zeichen eingeben.";
+    return;
+  }
+  const key = deviceKey();
+  button.disabled = true;
+  note.textContent = "Verbindung wird hergestellt …";
+  creating = true;
+  try {
+    const answer = await request({ action: "join", code }, key);
+    if (!answer.joined) throw Error();
+    familyKey = key;
+    remember();
+    modal.close();
+    $("main").inert = true;
+    $("main").innerHTML = "";
+    status("Lädt …");
+  } catch {
+    note.textContent =
+      "Verbindung fehlgeschlagen. Prüfe Internet und Code. Bei abgelaufenem oder bereits verwendetem Code bitte einen neuen erstellen.";
+  } finally {
+    creating = false;
+    button.disabled = false;
+  }
+  if (familyKey) reconcile();
 }
 function leaveFamily() {
   if (dirty || creating)
@@ -70,17 +129,18 @@ function leaveFamily() {
   } catch {}
   location.replace(location.pathname + "?lokal");
 }
-async function request(payload) {
+async function request(payload, key = familyKey) {
   const result = await fetch(endpoint, {
     method: "POST",
-    body: JSON.stringify({ key: familyKey, ...payload }),
+    body: JSON.stringify({ key, ...payload }),
     credentials: "omit",
     cache: "no-store",
     referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(25000),
   });
   if (!result.ok && result.status !== 409) throw new Error("sync");
   const answer = await result.json();
+  if (payload.action) return answer;
   if (!Number.isSafeInteger(answer.version) || answer.version < 1)
     throw new Error("version");
   return answer;
@@ -88,9 +148,7 @@ async function request(payload) {
 async function createFamily() {
   if (creating || familyKey) return;
   creating = true;
-  familyKey = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
-    v.toString(16).padStart(2, "0"),
-  ).join("");
+  familyKey = deviceKey();
   modal.close();
   $("main").inert = true;
   status("Familienplan wird erstellt …");
@@ -102,6 +160,7 @@ async function createFamily() {
     remember();
     status("Synchronisiert");
     familyMenu();
+    issueCode();
   } catch {
     familyKey = "";
     status(
@@ -155,7 +214,7 @@ function refreshFamily() {
     return;
   }
   const scroll = $(".scroll")?.scrollTop || 0;
-  if (modal.open && !$("#url")) modal.close();
+  if (modal.open && !$("#devicePanel")) modal.close();
   if (view !== 1) render();
   else plan = state[week]?.plan || base;
   if ($(".scroll")) $(".scroll").scrollTop = scroll;

@@ -31,6 +31,15 @@ function valid(
     )
   );
 }
+async function digest(value: string) {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(buf), (x) =>
+    x.toString(16).padStart(2, "0"),
+  ).join("");
+}
 export async function sync(req: Request, db: D1Database) {
   if (
     req.method !== "POST" ||
@@ -48,13 +57,52 @@ export async function sync(req: Request, db: D1Database) {
   }
   if (typeof input?.key !== "string" || !/^([a-f0-9]{64})$/.test(input.key))
     return reply({}, 400);
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(input.key),
-  );
-  const room = Array.from(new Uint8Array(hash), (x) =>
-    x.toString(16).padStart(2, "0"),
-  ).join("");
+  const token = await digest(input.key);
+  const now = Date.now();
+  if (input.action === "join") {
+    if (
+      typeof input.code !== "string" ||
+      !/^([A-HJ-NP-Z2-9]{10})$/.test(input.code)
+    )
+      return reply({}, 400);
+    // Only the first redemption changes the temporary row into a device.
+    const result = await db
+      .prepare(
+        "UPDATE devices SET token=?,expires=0 WHERE token=? AND expires>?",
+      )
+      .bind(token, await digest("pair:" + input.code), now)
+      .run();
+    return result.meta.changes ? reply({ joined: true }) : reply({}, 404);
+  }
+  const device = await db
+    .prepare("SELECT room FROM devices WHERE token=? AND expires=0")
+    .bind(token)
+    .first<{ room: string }>();
+  const room = device?.room ?? token;
+  if (input.action === "pair") {
+    if (
+      !(await db.prepare("SELECT 1 FROM plans WHERE room=?").bind(room).first())
+    )
+      return reply({}, 404);
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = Array.from(
+      crypto.getRandomValues(new Uint8Array(10)),
+      (x) => alphabet[x % 32],
+    ).join("");
+    const expires = now + 600000;
+    await db.batch([
+      db
+        .prepare(
+          "DELETE FROM devices WHERE expires>0 AND (room=? OR expires<=?)",
+        )
+        .bind(room, now),
+      db
+        .prepare("INSERT INTO devices(token,room,expires) VALUES (?,?,?)")
+        .bind(await digest("pair:" + code), room, expires),
+    ]);
+    return reply({ code, expires });
+  }
+  if (input.action !== undefined) return reply({}, 400);
   const { data, version } = input;
   if (data !== undefined) {
     if (!valid(data) || !Number.isSafeInteger(version) || version < 0)
