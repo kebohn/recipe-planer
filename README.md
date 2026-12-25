@@ -32,3 +32,11 @@ Der Datendienst läuft separat unter https://tischzeit-sync-kb.awareforge34.chat
 Die 35 Planplätze und fünf Austauschgerichte behalten ihre IDs. Die Rezepte in season.js variieren je nach Monat des Donnerstags der angezeigten Woche. Beide Geräte verwenden dadurch dieselben Zutaten. Alte Häkchen bleiben bei identischen Zutaten erhalten. Ausgetauschte Zutaten starten offen.
 
 Die Markierung CH beschreibt das saisonale Schweizer Angebot inklusive Lagerware gemäss [Saisonkalender Swissmilk 2025](https://api.swissmilk.ch/wp-content/uploads/2025/03/DE_SM_Saisonkalender2025_Final.pdf). Sie gibt keine Garantie für Herkunft, Freilandanbau oder Bestand im Laden. Die Bilder illustrieren die Grundrezepte. Mit `node tests/season.cjs` werden alle 40 Rezepte für jeden Monat geprüft.
+
+## GitHub-Wiederherstellung für kebohn
+
+Auf dem Gerät mit dem gewünschten Plan unter **Familienplan → Mit GitHub anmelden · kebohn** starten. Beim ersten Mal die private GitHub-App erstellen und die GitHub-Anmeldung autorisieren. Die Verknüpfung bezieht sich auf den in diesem Browser aktiven Plan. Bei lokalem Start wird dessen Stand als gemeinsamer Plan angelegt. Spätere Anmeldungen laden den zuerst verknüpften Plan. Die Kopplung weiterer Geräte per Einmalcode bleibt verfügbar.
+
+Der Server prüft die numerische GitHub-Konto-ID. Er speichert die Client-ID und das mit AES-GCM verschlüsselte Client-Secret in D1. Der dafür benötigte Schlüssel TISCHZEIT_CONFIG_KEY ist ein separates Server-Secret und muss bei späteren Deployments erhalten bleiben. Das GitHub-Zugriffstoken wird nur zur Identitätsprüfung verwendet. Die GitHub-Anmeldung stellt den Zugang wieder her und sichert keine Kopie der Daten auf GitHub. Eine Abmeldung bei GitHub trennt bereits verbundene Tischzeit-Geräte nicht.
+
+Für eine eigene Installation die Konto-ID und die URLs anpassen, backend/github.sql anwenden und die Serverfunktion sync mit dem separaten Konfigurationsschlüssel als drittem Argument aufrufen. Mit Node 24 prüft node tests/github.mjs die Anmeldung mit simulierten GitHub-Antworten.

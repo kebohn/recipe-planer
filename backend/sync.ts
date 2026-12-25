@@ -40,7 +40,7 @@ async function digest(value: string) {
     x.toString(16).padStart(2, "0"),
   ).join("");
 }
-export async function sync(req: Request, db: D1Database) {
+export async function sync(req: Request, db: D1Database, configKey?: string) {
   if (
     req.method !== "POST" ||
     req.headers.get("origin") !== headers["Access-Control-Allow-Origin"]
@@ -79,6 +79,7 @@ export async function sync(req: Request, db: D1Database) {
     .bind(token)
     .first<{ room: string }>();
   const room = device?.room ?? token;
+  if (input.action === "github") return githubLogin(input, db, room, configKey);
   if (input.action === "pair") {
     if (
       !(await db.prepare("SELECT 1 FROM plans WHERE room=?").bind(room).first())
@@ -136,4 +137,128 @@ export async function sync(req: Request, db: D1Database) {
     },
     data === undefined ? 200 : 409,
   );
+}
+
+const owner = 45978990;
+const redirect = "https://kebohn.github.io/recipe-planer/";
+const githubHeaders = { "User-Agent": "Tischzeit", Accept: "application/json" };
+async function githubLogin(
+  input: any,
+  db: D1Database,
+  room: string,
+  configKey?: string,
+) {
+  if (!configKey || !/^[0-9a-f]{64}$/.test(configKey))
+    return reply({ error: "config" }, 503);
+  const config = await db
+    .prepare("SELECT client,secret,room FROM github_login WHERE owner=?")
+    .bind(owner)
+    .first<{ client: string; secret: string; room: string | null }>();
+  if (input.step === "start")
+    return reply({ client: config?.client ?? null, linked: !!config?.room });
+  if (
+    typeof input.code !== "string" ||
+    !/^[-a-zA-Z0-9_]{8,256}$/.test(input.code)
+  )
+    return reply({ error: "code" }, 400);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    Uint8Array.from(configKey.match(/../g)!, (x) => parseInt(x, 16)),
+    "AES-GCM",
+    false,
+    ["encrypt", "decrypt"],
+  );
+  if (input.step === "register" && !config) {
+    const res = await fetch(
+      "https://api.github.com/app-manifests/" + input.code + "/conversions",
+      {
+        method: "POST",
+        headers: { ...githubHeaders, Accept: "application/vnd.github+json" },
+        redirect: "error",
+      },
+    );
+    if (!res.ok) return reply({ error: "manifest" }, 400);
+    const app: any = await res.json();
+    if (app.owner?.id !== owner || !app.client_id || !app.client_secret)
+      return reply({ error: "owner" }, 403);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const sealed = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key,
+      new TextEncoder().encode(app.client_secret),
+    );
+    const secret = btoa(String.fromCharCode(...iv, ...new Uint8Array(sealed)));
+    await db
+      .prepare("INSERT INTO github_login(owner,client,secret) VALUES(?,?,?)")
+      .bind(owner, app.client_id, secret)
+      .run();
+    return reply({ client: app.client_id });
+  }
+  if (
+    input.step !== "login" ||
+    !config ||
+    typeof input.verifier !== "string" ||
+    !/^[a-f0-9]{64}$/.test(input.verifier)
+  )
+    return reply({ error: "request" }, 400);
+  const bytes = Uint8Array.from(atob(config.secret), (x) => x.charCodeAt(0));
+  const secret = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: bytes.slice(0, 12) },
+    key,
+    bytes.slice(12),
+  );
+  const exchange = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    redirect: "error",
+    headers: githubHeaders,
+    body: new URLSearchParams({
+      client_id: config.client,
+      client_secret: new TextDecoder().decode(secret),
+      code: input.code,
+      redirect_uri: redirect,
+      code_verifier: input.verifier,
+    }),
+  });
+  if (!exchange.ok) return reply({ error: "exchange" }, 403);
+  const result: any = await exchange.json();
+  if (!result.access_token) return reply({ error: "login" }, 403);
+  const user = await fetch("https://api.github.com/user", {
+    headers: {
+      ...githubHeaders,
+      Authorization: "Bearer " + result.access_token,
+    },
+    redirect: "error",
+  });
+  if (!user.ok || ((await user.json()) as { id: number }).id !== owner)
+    return reply({ error: "owner" }, 403);
+  // Only an authenticated owner can bind the original plan. Never rebind on a later login.
+  if (!config.room) {
+    if (!input.bind) return reply({ error: "unlinked" }, 409);
+    const existing = await db
+      .prepare("SELECT 1 FROM plans WHERE room=?")
+      .bind(room)
+      .first();
+    if (!existing) {
+      if (!valid(input.data)) return reply({ error: "plan" }, 400);
+      await db
+        .prepare("INSERT OR IGNORE INTO plans(room,version,data) VALUES(?,1,?)")
+        .bind(room, JSON.stringify(input.data))
+        .run();
+    }
+    await db
+      .prepare("UPDATE github_login SET room=? WHERE owner=? AND room IS NULL")
+      .bind(room, owner)
+      .run();
+  }
+  const deviceKey = Array.from(
+    crypto.getRandomValues(new Uint8Array(32)),
+    (x) => x.toString(16).padStart(2, "0"),
+  ).join("");
+  await db
+    .prepare(
+      "INSERT INTO devices(token,room,expires) SELECT ?,room,0 FROM github_login WHERE owner=? AND room IS NOT NULL",
+    )
+    .bind(await digest(deviceKey), owner)
+    .run();
+  return reply({ deviceKey });
 }

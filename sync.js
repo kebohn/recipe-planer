@@ -37,6 +37,7 @@ function familyMenu() {
     show(
       "<h2>Familienplan</h2><p>Auf dem ersten Gerät startest du den Familienplan mit deinen aktuellen Wochen und Einkaufslisten. Der lokale Stand bleibt separat erhalten.</p>" +
         btn("create", "Familienplan starten", "", "primary") +
+        githubButton() +
         "<h3>Schon einen Familienplan?</h3><p>Öffne auf dem verbundenen Gerät «Familienplan» und wähle «Gerät hinzufügen».</p>" +
         '<form id="pairing"><label for="paircode">Einmalcode</label><input id="paircode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="XXXXX XXXXX" required><button class="primary" type="submit">Gerät verbinden</button><p role="alert"></p></form>',
     );
@@ -50,6 +51,7 @@ function familyMenu() {
           btn("pair", "Gerät hinzufügen", "", "primary") +
           '<div id="pairResult" role="status"></div>'
         : "<p>Verbindung wird hergestellt. Prüfe bei Problemen die Internetverbindung.</p>") +
+      githubButton() +
       btn("leave", "Auf diesem Gerät zum lokalen Plan wechseln") +
       "</section>",
   );
@@ -273,7 +275,9 @@ window.familySync = {
     return true;
   },
 };
-if (familyKey) {
+if (new URLSearchParams(location.search).has("state")) {
+  finishGitHub();
+} else if (familyKey) {
   $("main").inert = true;
   $("main").innerHTML = "";
   status("Lädt …");
@@ -291,3 +295,151 @@ addEventListener("beforeunload", (event) => {
     event.returnValue = true;
   }
 });
+
+function githubButton() {
+  return btn("github", "Mit GitHub anmelden · kebohn", "", "github");
+}
+function githubURL() {
+  return "https://kebohn.github.io/recipe-planer/";
+}
+async function beginGitHub() {
+  if (dirty || creating || (familyKey && !revision))
+    return alert("Bitte warte, bis dein Plan synchronisiert ist.");
+  const button = $('[data-a="github"]');
+  button.disabled = true;
+  button.textContent = "GitHub wird vorbereitet …";
+  try {
+    const key = familyKey || deviceKey();
+    const { client, linked } = await request(
+      { action: "github", step: "start" },
+      key,
+    );
+    if (!linked) {
+      const which = familyKey
+        ? "den aktuell verbundenen Familienplan"
+        : "den lokalen Plan dieses Browsers";
+      if (
+        !confirm(
+          "Du verknüpfst " +
+            which +
+            " mit kebohn. Falls dein Familienplan auf einem anderen Gerät liegt, brich ab und starte dort. " +
+            (!client
+              ? "GitHub bittet dich einmalig, eine private App ohne zusätzliche Repository-Berechtigungen zu erstellen. "
+              : "") +
+            "Fortfahren?",
+        )
+      )
+        return;
+    }
+    const flow = {
+      key,
+      state: deviceKey(),
+      started: Date.now(),
+      bind: !linked,
+      local: !familyKey,
+    };
+    if (client) return await authorizeGitHub(client, flow);
+    sessionStorage.tischzeitLogin = JSON.stringify({ ...flow, register: true });
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "https://github.com/settings/apps/new?state=" + flow.state;
+    const manifest = document.createElement("input");
+    manifest.type = "hidden";
+    manifest.name = "manifest";
+    manifest.value = JSON.stringify({
+      name: "Tischzeit-kebohn-" + flow.state.slice(0, 6),
+      url: githubURL(),
+      redirect_url: githubURL(),
+      callback_urls: [githubURL()],
+      public: false,
+      hook_attributes: { active: false },
+      default_permissions: {},
+      default_events: [],
+    });
+    form.append(manifest);
+    document.body.append(form);
+    form.submit();
+  } catch {
+    alert(
+      "GitHub konnte nicht gestartet werden. Prüfe Verbindung und Browserspeicher.",
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = "Mit GitHub anmelden · kebohn";
+  }
+}
+async function authorizeGitHub(client, flow) {
+  const verifier = deviceKey();
+  const challenge = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  const state = deviceKey();
+  sessionStorage.tischzeitLogin = JSON.stringify({
+    ...flow,
+    register: false,
+    state,
+    verifier,
+  });
+  const query = new URLSearchParams({
+    client_id: client,
+    redirect_uri: githubURL(),
+    login: "kebohn",
+    state,
+    code_challenge_method: "S256",
+    code_challenge: btoa(String.fromCharCode(...new Uint8Array(challenge)))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, ""),
+  });
+  location.assign("https://github.com/login/oauth/authorize?" + query);
+}
+async function finishGitHub() {
+  const params = new URLSearchParams(location.search);
+  history.replaceState(null, "", location.pathname);
+  creating = true;
+  $("main").inert = true;
+  status("GitHub-Anmeldung wird geprüft …");
+  try {
+    const flow = JSON.parse(sessionStorage.tischzeitLogin || "null");
+    sessionStorage.removeItem("tischzeitLogin");
+    const code = params.get("code");
+    if (
+      !flow ||
+      !code ||
+      flow.state !== params.get("state") ||
+      Date.now() - flow.started > 900000
+    )
+      throw Error();
+    if (flow.register) {
+      const { client } = await request(
+        { action: "github", step: "register", code },
+        flow.key,
+      );
+      if (!client) throw Error();
+      return await authorizeGitHub(client, flow);
+    }
+    const answer = await request(
+      {
+        action: "github",
+        step: "login",
+        code,
+        verifier: flow.verifier,
+        bind: flow.bind,
+        data: flow.bind && flow.local ? state : undefined,
+      },
+      flow.key,
+    );
+    if (!/^[a-f0-9]{64}$/.test(answer.deviceKey)) throw Error();
+    localStorage.tischzeitFamily = answer.deviceKey;
+    location.replace(location.pathname);
+  } catch {
+    creating = false;
+    $("main").inert = false;
+    status("GitHub-Anmeldung fehlgeschlagen oder abgebrochen.");
+    if (familyKey) reconcile();
+    show(
+      "<h2>Anmeldung fehlgeschlagen</h2><p>Verwende das GitHub-Konto kebohn und bleibe im selben Browserfenster. Du kannst es unter «Familienplan» erneut versuchen.</p>",
+    );
+  }
+}

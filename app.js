@@ -283,6 +283,8 @@ document.onclick = (e) => {
   const [action, value] = b.dataset.a.split(":"),
     n = +value;
   switch (action) {
+    case "github":
+      return beginGitHub();
     case "family":
       return familyMenu();
     case "create":

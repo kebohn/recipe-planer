@@ -757,3 +757,10 @@ ol {
 #devicePanel button:disabled {
   opacity: 0.6;
 }
+dialog .github {
+  background: #24292f;
+  color: white;
+}
+dialog .github:hover {
+  background: #374655;
+}
