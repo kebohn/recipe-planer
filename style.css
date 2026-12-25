@@ -674,3 +674,31 @@ ol {
     max-width: 42%;
   }
 }
+#sharing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#sharing button {
+  background: var(--mint);
+  color: var(--green);
+  flex: none;
+}
+#sharing + main {
+  padding-top: 8px;
+}
+#url {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@media print {
+  #sharing {
+    display: none;
+  }
+}

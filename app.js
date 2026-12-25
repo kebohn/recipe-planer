@@ -40,6 +40,7 @@ try {
   state = JSON.parse(localStorage.tischzeit || "{}");
 } catch {}
 function save() {
+  if (window.familySync?.save()) return;
   try {
     localStorage.tischzeit = JSON.stringify(state);
   } catch {
@@ -273,6 +274,14 @@ document.onclick = (e) => {
   const [action, value] = b.dataset.a.split(":"),
     n = +value;
   switch (action) {
+    case "family":
+      return familyMenu();
+    case "create":
+      return createFamily();
+    case "copy":
+      return copyLink();
+    case "leave":
+      return leaveFamily();
     case "close":
       return modal.close();
     case "show":

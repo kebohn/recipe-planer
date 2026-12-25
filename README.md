@@ -7,7 +7,7 @@ Eine deutschsprachige Familienküche für vier Personen. Pro Tag ist ein Hauptge
 - Der Plan startet jeweils am Montag. Die fünf Wochen wiederholen sich unabhängig vom Jahreswechsel. Referenz für Woche 1 ist der 21. Dezember 2026.
 - Die Pfeile am Gericht ersetzen ein Rezept oder tauschen zwei Tage. Eine Änderung gilt nur in der gewählten Kalenderwoche.
 - Häkchen werden pro Tag und Rezept gespeichert. Die Wochenliste summiert die offenen Teilmengen. Beim Tauschen werden Häkchen der betroffenen Tage zurückgesetzt.
-- Lokaler Speicher im Browser, kein Benutzerkonto, keine Synchronisierung. Ein Löschen der Websitedaten setzt den Plan zurück.
+- Ohne Freigabe bleiben die Daten im Browser. Über **Plan teilen → Familienlink erstellen** wird eine separate Kopie aller lokalen Wochen und Einkaufslisten auf dem Server angelegt. Wer den Link hat, kann lesen und schreiben. Nur privat teilen. Es gibt keine Einzelberechtigungen.
 
 ## Entwicklung
 
@@ -18,3 +18,11 @@ In recipes.js enthält jede Gruppe von acht Rezepten sieben geplante Gerichte un
 ## Test
 
 Im Projektverzeichnis mit Python und Playwright ausführen. Nach `pip install playwright` und `playwright install chromium` startet `python tests/smoke.py` die Tests für Wochenwechsel, schmale Displays, Tausch, Speicherung und Einkaufsmengen.
+
+## Familienplan
+
+Den kopierten Link einmal in jedem gewünschten Browser öffnen. Der Zugang wird dort gespeichert. Im Menü **Familienplan** lässt sich der Link erneut kopieren oder das Gerät zum lokalen Plan zurückschalten. Das trennt nur dieses Gerät und widerruft den Link nicht. Wer den Link verliert und alle Browserdaten löscht, verliert den Zugang.
+
+Die aktive App prüft alle fünf Sekunden und beim Zurückkehren auf Änderungen. Bei Verbindungsproblemen die Seite bis zur Bestätigung «Synchronisiert» offen lassen. Die gemeinsame Datenbank enthält Wochen, Rezeptnummern und Einkaufshäkchen. Der Familienlink ist ein Bearbeitungsschlüssel. Die App sendet ihn über HTTPS im POST-Body. Die Datenbank speichert den Schlüssel als SHA-256-Hash und den Plan als JSON.
+
+Der Datendienst läuft separat unter https://tischzeit-sync-kb.awareforge34.chatgpt.site mit Cloudflare D1. Unter backend/ liegen der Request-Handler und das SQL-Schema als Referenz. Der Worker übergibt POST /plan an sync(request, env.DB). Änderungen am Backend separat deployen. Ein Versionsvergleich schützt vor veralteten Schreibzugriffen. Die App führt unabhängige Änderungen zusammen. Bei einer erneuten Änderung desselben Tages hat der zuletzt gespeicherte Tausch Vorrang. Bei widersprüchlichen Doppelbelegungen erscheint eine Meldung.
