@@ -88,8 +88,8 @@ const photo = (id) => {
   const n = id % 8;
   return `<span class="photo" style="background-image:url(food${Math.floor(id / 8)}.webp);background-position:${(n % 3) * 50}% ${Math.floor(n / 3) * 50}%"></span>`;
 };
-const meta = (r) =>
-  `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i>${rate(r.id) === 1 ? "♥" : rate(r.id) === 5 ? "⊘" : ""}</small>`;
+const meta = (r, showStars = true) =>
+  `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>${showStars ? starSummary(r.id) : ""}`;
 function render() {
   monthCH = date(3).getUTCMonth() + 1;
   recipes = Object.fromEntries(
@@ -243,7 +243,7 @@ function detail(id, i) {
       "<div><h2>" +
       r.title +
       "</h2>" +
-      meta(r) +
+      meta(r, false) +
       "</div></div>" +
       (i >= 0
         ? btn(

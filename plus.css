@@ -15,7 +15,6 @@
 .cookbtn,
 .multi,
 .duo button,
-.rating button,
 .pick,
 #devicePanel .primary {
   padding: 8px 12px;
@@ -24,7 +23,6 @@
 }
 .tools .primary,
 .duo .primary,
-.rating .on,
 .fixed-day,
 #devicePanel .primary {
   background: var(--color-forest);
@@ -39,7 +37,6 @@
 }
 .tools button:hover,
 .cookbtn:hover,
-.rating button:hover,
 .duo button:hover,
 .pick:hover {
   background: #27644a !important;
@@ -167,14 +164,7 @@ dialog [role="alert"] {
   --color-white: #1c3028;
 }
 .night
-  :is(
-    .primary,
-    .pills .on,
-    .day strong,
-    .rating .on,
-    .fixed-day,
-    #devicePanel .primary
-  ) {
+  :is(.primary, .pills .on, .day strong, .fixed-day, #devicePanel .primary) {
   background: #277353;
   color: white;
 }
@@ -242,5 +232,88 @@ dialog [role="alert"] {
   body * {
     background: white !important;
     color: black !important;
+  }
+}
+:root {
+  --star: #b16a00;
+}
+.night {
+  --star: #ffca60;
+}
+.star-summary,
+.star-picker {
+  color: var(--star);
+  display: flex;
+  align-items: center;
+}
+.star-summary {
+  margin-top: 5px;
+  gap: 2px;
+  width: fit-content;
+}
+.star-summary svg {
+  width: 15px;
+  height: 15px;
+}
+.rating {
+  margin: 16px 0 10px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-paper);
+}
+.rating-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+dialog .rating button:not(.close) {
+  margin: 0;
+  width: auto;
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+dialog .rating-title button:not(.close) {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--color-forest);
+}
+.star-picker {
+  max-width: 290px;
+  margin: 0 auto 4px;
+}
+dialog .star-picker button:not(.close) {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  border-radius: 12px;
+}
+.star-picker svg {
+  width: 32px;
+  height: 32px;
+}
+.rating [role="status"],
+.star-hint {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.star-hint {
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+@media (hover: hover) {
+  .star-picker:has(button:hover) svg {
+    fill: none;
+  }
+  .star-picker button:hover svg,
+  .star-picker button:has(~ button:hover) svg {
+    fill: currentColor;
   }
 }

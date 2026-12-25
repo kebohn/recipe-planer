@@ -318,18 +318,31 @@ function applyWeek() {
   modal.close();
   render();
 }
+// Stored values run from 1 (favourite) to 5 (excluded). Zero means unrated.
+const starCount = (id) => (rate(id) ? 6 - rate(id) : 0);
+const starIcon = (filled) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 2 3.06 6.32 6.94 1.01-5 4.93 1.18 6.96L12 18l-6.18 3.22L7 14.26 2 9.33l6.94-1.01Z"/></svg>`;
+const starValues = [1, 2, 3, 4, 5];
+function starSummary(id) {
+  const count = starCount(id);
+  if (!count) return "";
+  const label = count + " von 5 Sternen · " + opinions[rate(id)];
+  return `<span class="star-summary" role="img" aria-label="${label}" title="${label}">${starValues.map((n) => starIcon(n <= count)).join("")}</span>`;
+}
 function ratingPanel(id) {
-  return (
-    '<details class="rating"><summary>Bewertung · ' +
-    opinions[rate(id)] +
-    "</summary>" +
-    opinions
-      .map((label, n) =>
-        btn("rate:" + n, label, "", rate(id) === n ? "on" : ""),
-      )
-      .join("") +
-    "</details>"
-  );
+  const count = starCount(id);
+  return `<section class="rating">
+    <div class="rating-title"><b>Bewertung</b>${count ? '<button data-a="rate:0">Zurücksetzen</button>' : ""}</div>
+    <div class="star-picker" role="group" aria-label="Rezept bewerten">${starValues
+      .map((n) => {
+        const label =
+          n + (n === 1 ? " Stern" : " Sterne") + " · " + opinions[6 - n];
+        return `<button data-a="rate:${6 - n}" aria-label="${label}" aria-pressed="${n === count}" title="${label}">${starIcon(n <= count)}</button>`;
+      })
+      .join("")}</div>
+    <div role="status">${count ? count + " von 5 · " + opinions[rate(id)] : "Noch nicht bewertet"}</div>
+    <div class="star-hint">1 Stern schliesst das Rezept aus · 5 Sterne machen es zum Favoriten</div>
+  </section>`;
 }
 function customRecipe(r) {
   return {
@@ -923,12 +936,18 @@ function moreActions(action, n) {
     case "undo":
       undoChange();
       break;
-    case "rate":
+    case "rate": {
+      const scroll = modal.scrollTop;
       write("ratings")[currentRecipe] = n;
       save("Bewertung");
       render();
-      detail(currentRecipe, currentDay);
+      modal.querySelector(".rating").outerHTML = ratingPanel(currentRecipe);
+      modal.scrollTop = scroll;
+      modal
+        .querySelector(`[data-a="rate:${n || 5}"]`)
+        .focus({ preventScroll: true });
       break;
+    }
     case "cook":
       cook(n);
       break;
@@ -1000,7 +1019,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v4";
+const CACHE_NAME = "tischzeit-v5";
 try {
   document.documentElement.classList.toggle(
     "night",
