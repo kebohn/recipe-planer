@@ -10,8 +10,8 @@
     <meta name="theme-color" content="#fcfbf7" />
     <title>Tischzeit · Familienküche</title>
     <link rel="stylesheet" href="style.css" />
-    <script defer src="tischzeit-11.js"></script>
-    <link rel="stylesheet" href="tischzeit-11.css" />
+    <script defer src="tischzeit-12.js"></script>
+    <link rel="stylesheet" href="tischzeit-12.css" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg" />
@@ -32,31 +32,44 @@
           aria-label="Hauptnavigation"
           class="flex items-center justify-evenly"
         ></nav>
-        <div id="sharing"></div>
+        <div class="top-actions">
+          <div id="installBar" hidden>
+            <button
+              data-a="install"
+              aria-label="App installieren"
+              title="App installieren"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+              </svg>
+            </button>
+          </div>
+          <div id="sharing"></div>
+          <button
+            data-a="menu"
+            aria-label="Mehr"
+            title="Mehr"
+            aria-haspopup="dialog"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+        </div>
       </div>
+      <div id="connection" role="status"></div>
     </header>
-
-    <div id="installBar" hidden>
-      <button data-a="install">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-        </svg>
-        Tischzeit als App installieren
-      </button>
-      <button data-a="hideInstall" aria-label="Installationshinweis ausblenden">
-        ×
-      </button>
-    </div>
     <main
       class="wrap mx-auto w-full max-w-[1216px] px-4 sm:px-7 lg:px-10"
     ></main>

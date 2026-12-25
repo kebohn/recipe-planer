@@ -48,13 +48,13 @@ Die Rezepte 40–42 nutzen food5.webp mit drei nebeneinanderliegenden Bildern. I
 
 ## Planen, einkaufen und kochen
 
-Die Bibliothek hat 100 Gerichte. Der bisherige Fünfwochenplan bleibt als Ausgangspunkt erhalten. **Neue Woche generieren** zeigt einen Vorschlag für die angezeigte Woche. Er berücksichtigt die vier Wochen davor und danach, fixierte Tage, Bewertungen, Schweizer Saison, Beilagen und angebrochene Packungen. Erst die Übernahme ersetzt die Woche. Eigene Rezepte mit Saisonangabe werden für passende Monate vorgeschlagen.
+Die Bibliothek hat 100 Gerichte. Der bisherige Fünfwochenplan bleibt als Ausgangspunkt erhalten. Das Funkensymbol neben dem Datum oder **… → Woche planen** zeigt einen Vorschlag für die angezeigte Woche. Er berücksichtigt die vier Wochen davor und danach, fixierte Tage, Bewertungen, Schweizer Saison, Beilagen und angebrochene Packungen. Erst die Übernahme ersetzt die Woche. Eigene Rezepte mit Saisonangabe werden für passende Monate vorgeschlagen.
 
 Im Einkauf lassen sich mehrere Tage auswählen, Zusatzartikel eintragen und Vorräte ausblenden. Die CHF-Beträge sind veränderbare Schätzwerte pro Packung ohne Anbindung an Händler. Der Kochmodus zeigt die Mengen für vier und bietet Timer. Für den Alarm die App im Vordergrund lassen.
 
 Der Linkimport liest öffentliche strukturierte Rezeptdaten von unterstützten Websites. Mengen, Einheiten, Schritte und Portionen vor dem Speichern kontrollieren. Für den Essperten-Linsensalat wird die bereits hinterlegte Vierpersonenfassung geladen.
 
-**Tischzeit als App installieren** unter der Kopfzeile öffnet die Installation oder eine Anleitung. Nach dem Ausblenden bleibt die Funktion über das Zahnrad erreichbar. Im App-Modus oder bei erkannter Installation entfällt der Hinweis. Der Test `python tests/install.py` simuliert die Browserereignisse.
+Das Download-Symbol in der Kopfzeile öffnet die Installation oder eine Anleitung. Nach dem Ausblenden bleibt die Funktion über **… → Einstellungen** erreichbar. Im App-Modus oder bei erkannter Installation entfällt der Hinweis. Der Test `python tests/install.py` simuliert die Browserereignisse.
 
 Nach dem ersten vollständigen Laden über HTTPS lässt sich Tischzeit offline verwenden. In den Einstellungen den Offline-Status prüfen. Installation und Bildschirm-Wachfunktion hängen vom Browser ab. Darstellung und Verlauf bleiben auf dem Gerät. Rückgängig gilt für bis zu 20 Änderungen der laufenden Sitzung.
 

@@ -14,10 +14,16 @@ const invite = location.hash.match(/^#familie=([a-f0-9]{64})$/)?.[1];
 if (invite) familyKey = invite;
 
 function status(message) {
-  $("#sharing").innerHTML =
-    btn("family", icon("people") + "Familienplan") +
-    '<span role="status"></span>';
-  $("#sharing span").textContent = message;
+  const normal = message === "Synchronisiert";
+  const familyLabel = message ? "Familienplan · " + message : "Familienplan";
+  if (!$("#sharing button"))
+    $("#sharing").innerHTML = btn("family", icon("people"), "Familienplan");
+  const trigger = $("#sharing button");
+  trigger.title = familyLabel;
+  trigger.setAttribute("aria-label", familyLabel);
+  trigger.classList.toggle("connected", normal);
+  $("#connection").textContent =
+    normal || message === "Speichert …" ? "" : message;
   const notice = $("#pendingPlan p");
   if (notice)
     notice.textContent =

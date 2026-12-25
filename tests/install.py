@@ -13,9 +13,11 @@ with sync_playwright() as pw:
         p.locator('#installBar [data-a="install"]').tap()
         assert instruction in p.locator("#installHelp").inner_text()
         p.locator('dialog .close').tap()
+        p.locator('[data-a="menu"]').tap()
         p.locator('[data-a="hideInstall"]').tap()
         p.reload()
         assert p.locator("#installBar").is_hidden()
+        p.locator('[data-a="menu"]').tap()
         p.locator('[data-a="settings"]').tap()
         p.evaluate("""() => {
             window.prompts=0;

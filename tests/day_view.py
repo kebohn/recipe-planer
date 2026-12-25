@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     tap("now")
     assert page.locator("#jump-date").input_value()=="2026-12-25"
     page.locator("#jump-date").fill('2027-01-01')
-    assert "1. Januar" in page.locator(".daily-date").inner_text()
+    assert "1. Jan" in page.locator(".cal-title").inner_text()
     assert not errors,errors
     print("Day OK")
     browser.close()

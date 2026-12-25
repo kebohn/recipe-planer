@@ -1,5 +1,11 @@
 const $ = (s) => document.querySelector(s);
 const paths = {
+  add: "M5 12h14M12 5v14",
+  stock: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 5l9 4",
+  cook: "M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 12h2m16 0h2M4 7h16M10 4h4",
+  star: "M12 2l3 6.4 7 .9-5 5 1.2 7L12 18l-6.2 3.3 1.2-7-5-5 7-.9z",
+  today:
+    "M12 2v3m0 14v3M2 12h3m14 0h3M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   week: "M3 5h18v14H3zM9 5v14m6-14v14",
   sparkle: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 19 12Q11 11 10 3ZM19 2v6m-3-3h6",
@@ -30,7 +36,7 @@ const btn = (action, body, label = "", cls = "") =>
   `<button data-a="${action}" class="${cls}" ${label ? 'aria-label="' + label + '" title="' + label + '"' : ""}>${body}</button>`;
 const days =
   "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split(" ");
-const tabs = ["Kalender", "Rezepte", "Einkaufsliste"];
+const tabs = ["Kalender", "Rezepte", "Einkauf"];
 const modal = $("dialog");
 const now = new Date(),
   DAY = 86400000;
@@ -136,8 +142,24 @@ function calendarHeader() {
         ? monthName(d.getUTCMonth() + 1) + " " + d.getUTCFullYear()
         : range();
 
-  return `<section class="cal-head" aria-label="Mahlzeitenkalender">
-    <div class="cal-top"><h1>${{ daily: "Tagesansicht", weekly: "Wochenansicht", monthly: "Monatsansicht" }[calendarMode]}</h1><div class="cal-sub">${calendarMode === "monthly" ? "" : "Woche " + (cycle + 1) + "/5 · "}4 Personen</div></div>
+  const compact =
+    date(0).getUTCMonth() === date(6).getUTCMonth()
+      ? date(0).getUTCDate() +
+        ".–" +
+        fmt(6, "short") +
+        " " +
+        date(6).getUTCFullYear()
+      : date(0).getUTCDate() +
+        "." +
+        (date(0).getUTCMonth() + 1) +
+        ".–" +
+        date(6).getUTCDate() +
+        "." +
+        (date(6).getUTCMonth() + 1) +
+        "." +
+        date(6).getUTCFullYear();
+  return `<section class="cal-head" data-mode="${calendarMode}" aria-label="Mahlzeitenkalender">
+    <h1 class="visually-hidden">${{ daily: "Tagesansicht", weekly: "Wochenansicht", monthly: "Monatsansicht" }[calendarMode]}</h1>
     <div class="cal-mode" role="group" aria-label="Kalenderansicht">
     ${Object.keys(calendarRoutes)
       .map(
@@ -147,11 +169,12 @@ function calendarHeader() {
       .join("")}</div>
     <div class="dates">
     ${btn("prev", icon("prev"), calendarMode === "monthly" ? "Vorheriger Monat" : calendarMode === "daily" ? "Vorheriger Tag" : "Vorherige Woche")}
-    <label class="cal-title">${icon("calendar")}<b aria-live="polite">${title}</b><input type="date" id="jump-date" min="1900-01-01" max="2199-12-31" aria-label="Datum auswählen" value="${d.toISOString().slice(0, 10)}"></label>
+    <label class="cal-title"><b aria-live="polite">${calendarMode === "weekly" ? '<span class="wide-date">' + title + '</span><span class="short-date">' + compact + "</span>" : title}</b><input type="date" id="jump-date" min="1900-01-01" max="2199-12-31" aria-label="Datum auswählen" value="${d.toISOString().slice(0, 10)}"></label>
     ${btn("next", icon("next"), calendarMode === "monthly" ? "Nächster Monat" : calendarMode === "daily" ? "Nächster Tag" : "Nächste Woche")}
-    ${btn(week === monday && calendarMode === "weekly" ? "today" : "now", "Heute", "Zum heutigen Gericht", "cal-now")}
+    ${btn(week === monday && calendarMode === "weekly" ? "today" : "now", icon("today"), "Heute", "cal-now")}
+    ${calendarMode === "weekly" ? btn("generate", icon("sparkle"), "Woche planen", "plan-icon") : ""}
     </div>
-    ${calendarMode === "monthly" ? "" : '<div class="week-strip">' + days.map((day, i) => btn("jump:" + i, "<span>" + day.slice(0, 2) + "</span><b>" + date(i).getUTCDate() + "</b>", calendarLabel(week + i) + " · " + recipes[plan[i]].title, week + i === focusDate && calendarMode === "daily" ? "is-today" : week + i === today ? (calendarMode === "daily" ? "chosen" : "is-today") : week + i === focusDate ? "chosen" : "")).join("") + "</div>"}
+    ${calendarMode !== "daily" ? "" : '<div class="week-strip">' + days.map((day, i) => btn("jump:" + i, "<span>" + day.slice(0, 2) + "</span><b>" + date(i).getUTCDate() + "</b>", calendarLabel(week + i) + " · " + recipes[plan[i]].title, week + i === focusDate && calendarMode === "daily" ? "is-today" : week + i === today ? (calendarMode === "daily" ? "chosen" : "is-today") : week + i === focusDate ? "chosen" : "")).join("") + "</div>"}
   </section>`;
 }
 function monthGrid() {
@@ -251,19 +274,13 @@ function render() {
     range() +
     "</b>" +
     btn("next", icon("next"), "Nächste Woche") +
+    (week !== monday ? btn("now", icon("today"), "Heute") : "") +
     "</div>";
-  const context =
-    view === 1
-      ? allRecipes().length + " Gerichte"
-      : "Woche " + (cycle + 1) + " von 5";
-  const heading = `<div class="heading flex flex-wrap items-center justify-between gap-3">
-    <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
-    ${view === 1 ? "" : week !== monday ? btn("now", "Heute", "Zur aktuellen Woche", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
+  const heading = `<div class="page-title"><h1>${view === 1 ? "Rezepte" : "Einkauf"}</h1>${toolbar()}</div>${view === 2 ? controls : ""}`;
   $("main").innerHTML =
     (view === 0
       ? calendarHeader() + (calendarMode === "monthly" ? monthGrid() : "")
       : heading) +
-    toolbar() +
     (view === 1
       ? search() + seasonInfo(allRecipes().map((r) => r.id))
       : `<div class="${view ? "full mx-auto" : "layout grid items-start gap-7 lg:grid-cols-[minmax(0,1.7fr)_minmax(360px,1fr)]"}">
@@ -298,7 +315,7 @@ function row(id, i) {
       "",
       "meal flex-1 min-w-0",
     )}
-    ${btn("swap:" + i, icon("swap") + '<span class="hidden xl:inline">Tauschen</span>', "Rezept tauschen für " + days[i], "swap")}</article>`;
+    ${btn("swap:" + i, icon("swap"), "Rezept tauschen für " + days[i], "swap")}</article>`;
 }
 function search() {
   return (
@@ -375,27 +392,23 @@ function dailyMeal() {
   <section class="daily-hero">
    ${photo(id)}
    <div class="daily-summary">
-    <div class="daily-date">${focusDate === today ? "Heute · " : ""}${calendarLabel(focusDate)}</div>
+
     <h2>${r.title}</h2>${meta(r)}
    </div>
    <div class="daily-actions">
-    ${btn("cook:" + id, "Kochmodus", "", "primary")}
-    ${btn("list:" + i, icon("bag") + "Einkauf", "Einkauf für " + days[i])}
-    ${btn("swap:" + i, icon("swap") + "Tauschen", "Rezept tauschen")}
-    ${btn("show:" + i, "Bewerten", "Rezeptdetails und Bewertung")}
+    ${btn("cook:" + id, icon("cook") + "Kochen", "Kochmodus", "primary")}
+    ${btn("list:" + i, icon("bag"), "Einkauf für " + days[i])}
+    ${btn("swap:" + i, icon("swap"), "Rezept tauschen")}
+    ${btn("show:" + i, icon("star"), "Rezeptdetails und Bewertung")}
    </div>
   </section>
   ${recipeInstructions(r)}
-  ${toolbar()}
   ${seasonInfo([id])}
  </div>`;
 }
 function recipeInstructions(r) {
   const id = r.id;
   return (
-    "<p class=caption>CH · In der Schweiz im " +
-    monthName(monthCH) +
-    " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
     (id === 40
       ? '<p>Mit etwa 450 g gekochten, abgetropften Linsen statt 200 g trockenen dauert der Salat rund 20 Minuten. Pfeffer aus dem Vorrat verwenden.</p><p>Nach dem <a style="text-decoration:underline" target="_blank" rel="noopener noreferrer" href="https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat">Rezept von die Essperten</a>.</p>'
       : id === 42

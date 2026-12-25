@@ -15,7 +15,7 @@ with sync_playwright() as pw:
         for tab in range(3):
             page.locator(f'[data-a="tab:{tab}"]').tap()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,tab)
-            assert page.evaluate('document.querySelector(".tools").offsetHeight <= 64'),(width,tab)
-            assert page.evaluate('Array.from(document.querySelectorAll("nav button, .tools button")).every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)'),(width,tab)
+            assert page.evaluate('Array.from(document.querySelectorAll(".tools")).every(t=>t.offsetHeight<=64)'),(width,tab)
+            assert page.evaluate('Array.from(document.querySelectorAll("nav button, .tools button, .top-actions button:not([hidden])")).every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)'),(width,tab)
     browser.close()
     print("Responsive OK")

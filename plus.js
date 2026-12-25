@@ -114,21 +114,33 @@ function undoChange() {
   render();
 }
 function toolbar() {
+  if (!view) return "";
   return (
     '<div class="tools">' +
-    (view === 0
-      ? btn(
-          "generate",
-          icon("sparkle") + "Woche planen",
-          "Neue Woche generieren",
-          "primary",
-        )
-      : view === 1
-        ? btn("addrecipe", "+ Eigenes Rezept", "", "primary")
-        : btn("extra", "+ Artikel", "", "primary") + btn("stock", "Vorräte")) +
-    btn("history", icon("history") + "<span>Verlauf</span>", "Verlauf") +
-    btn("settings", icon("gear"), "Einstellungen") +
+    (view === 1
+      ? btn("addrecipe", icon("add"), "Eigenes Rezept hinzufügen", "primary")
+      : btn("stock", icon("stock"), "Vorräte") +
+        btn("extra", icon("add"), "Artikel hinzufügen", "primary")) +
     "</div>"
+  );
+}
+function openMenu() {
+  const action = (key, symbol, label) =>
+    btn(key, icon(symbol) + label + icon("next"));
+  show(
+    '<h2>Mehr</h2><div class="menu-list">' +
+      action("generate", "sparkle", "Woche planen") +
+      action("history", "history", "Verlauf") +
+      action("family", "people", "Familienplan") +
+      action("settings", "gear", "Einstellungen") +
+      (!installed() && !dismissInstall
+        ? action("hideInstall", "close", "Installationssymbol ausblenden")
+        : "") +
+      "</div><p>" +
+      range() +
+      " · Woche " +
+      (cycle + 1) +
+      "/5 · 4 Personen</p>",
   );
 }
 const pulseIds = [
@@ -559,17 +571,20 @@ function addShoppingUI() {
   $(".scroll").insertAdjacentHTML(
     "afterbegin",
     '<div class="budget">' +
-      btn("packages", "≈ CHF " + total.toFixed(2) + " · Packungen & Preise") +
-      "<p>Richtwert für offene Einkäufe" +
-      (unknown ? " · " + unknown + " ohne Preis" : "") +
-      "</p></div>" +
+      btn(
+        "packages",
+        icon("stock") + "≈ CHF " + total.toFixed(2) + icon("next"),
+        "Packungen und Preise · Schätzung für offene Einkäufe",
+      ) +
+      (unknown ? "<p>" + unknown + " ohne Preis</p>" : "") +
+      "</div>" +
       (extras ? "<h4>Zusätzlich für diese Woche</h4>" + extras : ""),
   );
   $(".pills").insertAdjacentHTML(
     "afterend",
     btn(
       "multi",
-      multi ? "Mehrfachwahl beenden" : "Mehrere Tage wählen",
+      icon("calendar") + (multi ? "Fertig" : "Tage wählen"),
       "",
       "multi",
     ),
@@ -904,6 +919,9 @@ function saveRecipe(e) {
 }
 function moreActions(action, n) {
   switch (action) {
+    case "menu":
+      openMenu();
+      break;
     case "settings":
       settings();
       break;
@@ -920,6 +938,7 @@ function moreActions(action, n) {
       requestInstallation();
       break;
     case "hideInstall":
+      modal.close();
       dismissInstall = true;
       try {
         localStorage.tischzeitHideInstall = "yes";
@@ -1029,7 +1048,7 @@ function moreActions(action, n) {
   return true;
 }
 let currentRecipe, currentDay;
-const CACHE_NAME = "tischzeit-v11";
+const CACHE_NAME = "tischzeit-v12";
 try {
   document.documentElement.classList.toggle(
     "night",
