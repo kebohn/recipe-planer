@@ -1,5 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const paths = {
+  gear: "M12 16a4 4 0 1 0 0-8 4 4 0 1 0 0 8M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1Z",
   leaf: "M20 3C17 6 3 2 4 14c.5 8 19 10 16-11ZM2 22l13-13",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6",
   down: "M6 9l6 6 6-6",
@@ -43,7 +44,9 @@ let week = monday,
 try {
   state = JSON.parse(localStorage.tischzeit || "{}");
 } catch {}
-function save() {
+historyInit();
+function save(label) {
+  record(label);
   if (window.familySync?.save()) return;
   try {
     localStorage.tischzeit = JSON.stringify(state);
@@ -70,18 +73,33 @@ function range() {
   );
 }
 const photo = (id) => {
+  if (id >= 1000) {
+    const img = recipes[id]?.image;
+    return img && /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(img)
+      ? '<img class="photo" alt="" src="' + img + '">'
+      : '<span class="photo blank">' + icon("book") + "</span>";
+  }
+  if (id >= 43) {
+    const n = (id - 43) % 9;
+    return `<span class="photo" style="background-image:url(food${6 + Math.floor((id - 43) / 9)}.webp);background-position:${(n % 3) * 50}% ${Math.floor(n / 3) * 50}%"></span>`;
+  }
   if (id >= 40)
     return `<span class="photo" style="background-image:url(food5.webp);background-size:306% 102%;background-position:${(id - 40) * 50}% 50%"></span>`;
   const n = id % 8;
   return `<span class="photo" style="background-image:url(food${Math.floor(id / 8)}.webp);background-position:${(n % 3) * 50}% ${Math.floor(n / 3) * 50}%"></span>`;
 };
 const meta = (r) =>
-  `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i></small>`;
+  `<small>${icon("time")}${r.min} Min. <i class="${r.type}">${r.type}</i>${rate(r.id) === 1 ? "♥" : rate(r.id) === 5 ? "⊘" : ""}</small>`;
 function render() {
   monthCH = date(3).getUTCMonth() + 1;
-  recipes = seasonalRecipes(monthCH);
+  recipes = Object.fromEntries(
+    [
+      ...seasonalRecipes(monthCH),
+      ...Object.values(pref("custom")).map(customRecipe),
+    ].map((r) => [r.id, r]),
+  );
   cycle = ((((week - Date.UTC(2026, 11, 21) / DAY) / 7) % 5) + 5) % 5;
-  base = weekDefaults(week);
+  base = weekDefaults(week, pref("ratings"));
   plan = state[week]?.plan || base;
   $("nav").innerHTML = tabs
     .map((t, i) =>
@@ -105,15 +123,16 @@ function render() {
     "</div>";
   const context =
     view === 1
-      ? recipes.length + " Gerichte"
+      ? allRecipes().length + " Gerichte"
       : "Woche " + (cycle + 1) + " von 5";
   const heading = `<div class="heading flex flex-wrap items-center justify-between gap-3">
     <div><h1>${tabs[view]}</h1><div class="context flex items-center gap-2">${context}<span>·</span>${icon("people")} 4 Personen</div></div>
     ${view === 1 ? "" : week !== monday ? btn("now", "Diese Woche", "", "now") : view === 0 ? btn("today", icon("down") + "Heute", "Zum heutigen Gericht", "now") : ""}${view === 1 ? "" : controls}</div>`;
   $("main").innerHTML =
     heading +
+    toolbar() +
     (view === 1
-      ? search() + seasonInfo(recipes.map((r) => r.id))
+      ? search() + seasonInfo(allRecipes().map((r) => r.id))
       : `<div class="${view ? "full mx-auto" : "layout grid items-start gap-7 lg:grid-cols-[minmax(0,1.7fr)_minmax(360px,1fr)]"}">
     ${
       view
@@ -151,7 +170,7 @@ function search() {
   return (
     '<div class="filters flex gap-2 items-center"><div class="relative flex-1 min-w-0">' +
     icon("search") +
-    '<input type="search" placeholder="Rezept oder Zutat" aria-label="Rezept oder Zutat"></div><select aria-label="Kategorie"><option>Alle</option><option>Vegetarisch</option><option>Fisch</option><option>Fleisch</option><option>Bis 20 Min.</option></select></div><div class="results grid gap-3"></div>'
+    '<input type="search" placeholder="Rezept oder Zutat" aria-label="Rezept oder Zutat"></div><select aria-label="Kategorie"><option>Alle</option><option>Vegetarisch</option><option>Fisch</option><option>Fleisch</option><option>Favoriten</option><option>Eigene</option><option>Hülsenfrüchte</option><option>Poulet</option><option>Rind</option><option>Ausgeschlossen</option><option>Bis 20 Min.</option></select></div><div class="results grid gap-3"></div>'
   );
 }
 function results() {
@@ -166,12 +185,22 @@ function results() {
   const q = normalize(root.querySelector("input").value),
     f = root.querySelector("select").value;
   root.querySelector(".results").innerHTML =
-    [...recipes.slice(40), ...recipes.slice(0, 40)]
+    [
+      ...allRecipes()
+        .filter((r) => r.id >= 1000)
+        .reverse(),
+      ...allRecipes().slice(40, 100),
+      ...allRecipes().slice(0, 40),
+    ]
       .filter(
         (r) =>
           r.id !== plan[target] &&
           (f === "Alle" ||
             f === r.type ||
+            f === category(r) ||
+            (f === "Eigene" && r.id >= 1000) ||
+            (f === "Favoriten" && rate(r.id) === 1) ||
+            (f === "Ausgeschlossen" && rate(r.id) === 5) ||
             (f === "Bis 20 Min." && r.min <= 20)) &&
           normalize(
             [r.title, ...r.items.map((x) => x.name)].join(" "),
@@ -205,6 +234,8 @@ function show(html) {
   modal.scrollTop = 0;
 }
 function detail(id, i) {
+  currentRecipe = id;
+  currentDay = i;
   const r = recipes[id];
   show(
     '<div class="recipehead">' +
@@ -222,6 +253,9 @@ function detail(id, i) {
             "primary",
           ) + btn("swap:" + i, icon("swap") + "Rezept tauschen")
         : btn("assign:" + id, "In Wochenplan aufnehmen", "", "primary")) +
+      btn("cook:" + id, "Kochmodus", "", "cookbtn") +
+      ratingPanel(id) +
+      (id >= 1000 ? btn("editrecipe:" + id, "Bearbeiten") : "") +
       "<p class=caption>CH · In der Schweiz im " +
       monthName(monthCH) +
       " saisonal erhältlich. Das Foto zeigt das Grundrezept.</p>" +
@@ -262,7 +296,7 @@ function group(n) {
   if (n.includes("(TK")) return 4;
   if (n === "Kürbiskerne") return 3;
   if (available(n, monthCH) || /Fenchel|Knoblauch/.test(n)) return 0;
-  if (/Poulet|Rind|filet/.test(n)) return 2;
+  if (/Poulet|Rind|filet|Thon/.test(n)) return 2;
   if (
     /Halloumi|Crème fraîche|Kuchenteig|Käse|käse|Milch|Rahm|rahm|Ricotta|Mozzarella|Feta|Eier$|Joghurt|joghurt|Tofu|Hummus|frisch|Gnocchi/.test(
       n,
@@ -281,24 +315,30 @@ function shopping() {
   const items = new Map(),
     checks = state[week]?.checks || {};
   plan.forEach((id, i) => {
-    if (selected !== -1 && selected !== i) return;
+    if (multi ? !chosenDays.includes(i) : selected !== -1 && selected !== i)
+      return;
     recipes[id].items.forEach(({ name, q, unit }) => {
-      if (!items.has(name))
-        items.set(name, { name, unit, parts: [], g: group(name) });
+      if (stockMatch(name)) return;
+      const itemKey = priceKey(name, unit);
+      if (!items.has(itemKey))
+        items.set(itemKey, { name, unit, parts: [], g: group(name) });
       const key = i + "-" + id + "-" + name;
-      items.get(name).parts.push({ q, key, done: !!checks[key], i });
+      items.get(itemKey).parts.push({ q, key, done: !!checks[key], i });
     });
   });
   rows = [...items.values()].sort(
     (a, b) => a.g - b.g || a.name.localeCompare(b.name, "de"),
   );
-  const done = rows.filter((x) => x.parts.every((p) => p.done)).length;
+  const total = rows.length + entries().length;
+  const done =
+    entries().filter(([, x]) => x.done).length +
+    rows.filter((x) => x.parts.every((p) => p.done)).length;
   let lastGroup = -1;
   $("aside").innerHTML =
-    `<div class="panel"><div class="shophead"><h2>${icon("bag")} ${view ? (done === rows.length ? "Alles eingekauft" : "Noch " + (rows.length - done) + " Artikel") : "Einkaufsliste"}</h2><div class="flex items-center gap-1">${btn("remaining", openOnly ? "Alle" : "Offene", openOnly ? "Alle anzeigen" : "Nur offene Artikel", openOnly ? "active-filter" : "")}${btn("print", icon("print"), "Liste drucken")}</div></div>
+    `<div class="panel"><div class="shophead"><h2>${icon("bag")} ${view ? (done === total ? "Alles eingekauft" : "Noch " + (total - done) + " Artikel") : "Einkaufsliste"}</h2><div class="flex items-center gap-1">${btn("remaining", openOnly ? "Alle" : "Offene", openOnly ? "Alle anzeigen" : "Nur offene Artikel", openOnly ? "active-filter" : "")}${btn("print", icon("print"), "Liste drucken")}</div></div>
  <div class="pills flex items-center">${["Woche", ...days.map((d) => d.slice(0, 2))].map((s, i) => btn("day:" + (i - 1), s, "", i - 1 === selected ? "on" : "")).join("")}</div>
  <div class="summary">${selected < 0 ? "Ganze Woche" : days[selected] + " · " + recipes[plan[selected]].title}</div>
- <div class="progress flex items-center gap-3"><progress value="${done}" max="${rows.length}"></progress>${done} / ${rows.length}</div></div><div class="scroll">${rows
+ <div class="progress flex items-center gap-3"><progress value="${done}" max="${total || 1}"></progress>${done} / ${total}</div></div><div class="scroll">${rows
    .map(({ name, unit, parts, g }, idx) => {
      const left = parts.filter((p) => !p.done),
        complete = !left.length;
@@ -312,14 +352,14 @@ function shopping() {
    })
    .join(
      "",
-   )}${openOnly && done === rows.length ? "<p>Alles abgehakt. Über «Alle» kannst du deine Einkäufe prüfen.</p>" : ""}<p>Vorrat prüfen · Rapsöl und Salz</p></div>${view ? "" : btn("tab:2", "Ganze Liste öffnen " + icon("next"), "", "primary")}`;
+   )}${openOnly && done === total ? "<p>Alles abgehakt. Über «Alle» kannst du deine Einkäufe prüfen.</p>" : ""}<p>Vorrat prüfen · Rapsöl und Salz</p></div>${view ? "" : btn("tab:2", "Ganze Liste öffnen " + icon("next"), "", "primary")}`;
   document
     .querySelectorAll(".pills button")
     .forEach((el, i) =>
       el.setAttribute("aria-pressed", String(i - 1 === selected)),
     );
+  addShoppingUI();
 }
-
 function choose(i, id) {
   const next = plan.slice(),
     other = next.indexOf(id);
@@ -350,13 +390,19 @@ document.oninput = (e) => {
   if (e.target.closest(".filters")) results();
 };
 document.onchange = (e) => {
+  if (e.target.matches("[data-extra]")) {
+    write("extra")[e.target.dataset.extra].done = e.target.checked;
+    save("Einkauf");
+    shopping();
+    return;
+  }
   if (!e.target.matches("[data-index]")) return;
   const box = e.target,
     scroll = $(".scroll").scrollTop,
     idx = box.dataset.index;
   const data = (state[week] ??= { plan, checks: {} });
   for (const p of rows[idx].parts) data.checks[p.key] = box.checked;
-  save();
+  save("Einkauf");
   shopping();
   $(".scroll").scrollTop = scroll;
   $('[data-index="' + idx + '"]')?.focus({ preventScroll: true });
@@ -366,6 +412,7 @@ document.onclick = (e) => {
   if (!b?.dataset.a) return;
   const [action, value] = b.dataset.a.split(":"),
     n = +value;
+  if (moreActions(action, n)) return;
   switch (action) {
     case "github":
       return beginGitHub();
@@ -418,14 +465,14 @@ document.onclick = (e) => {
       if (view === 2) $("aside").scrollIntoView({ block: "start" });
       return;
     case "day":
-      selected = n;
       if (view === 2 && $("aside").getBoundingClientRect().top < 0)
         $("aside").scrollIntoView({ block: "start" });
-      return shopping();
+      return selectDays(n);
     case "print":
       return window.print();
     case "list":
       modal.close();
+      multi = false;
       selected = n;
       view = 2;
       break;

@@ -23,7 +23,7 @@ Im Projektverzeichnis mit Python und Playwright ausführen. Nach `pip install pl
 
 Auf einem verbundenen Gerät **Familienplan → Gerät hinzufügen** wählen. Auf dem zweiten Gerät unter **Familienplan** den zehnstelligen Einmalcode eingeben. Er gilt zehn Minuten und wird durch einen neuen Code ersetzt. Nur privat weitergeben. Der Browser speichert den Zugang. Alte Familienlinks bleiben gültig. Zum lokalen Plan wechseln trennt nur diesen Browser. Wenn alle Browserdaten gelöscht werden, geht ohne alten Link der Zugang verloren.
 
-Die aktive App prüft alle fünf Sekunden und beim Zurückkehren auf Änderungen. Bei Verbindungsproblemen die Seite bis zur Bestätigung «Synchronisiert» offen lassen. Die gemeinsame Datenbank enthält Wochen, Rezeptnummern und Einkaufshäkchen. Jedes neu gekoppelte Gerät hat einen eigenen Bearbeitungsschlüssel. Die App sendet ihn über HTTPS im POST-Body. Die Datenbank speichert den Schlüssel als SHA-256-Hash und den Plan als JSON.
+Die aktive App prüft alle fünf Sekunden und beim Zurückkehren auf Änderungen. Offline vorgemerkte Änderungen werden beim nächsten Öffnen mit Verbindung nachgereicht. Bis zur Bestätigung «Synchronisiert» die Browserdaten behalten. Die gemeinsame Datenbank enthält Wochen, Einkaufshäkchen, Bewertungen, Preise, Vorräte, fixierte Tage und eigene Rezepte samt hochgeladenen Fotos. Jedes neu gekoppelte Gerät hat einen eigenen Bearbeitungsschlüssel. Die App sendet ihn über HTTPS im POST-Body. Die Datenbank speichert den Schlüssel als SHA-256-Hash und den Plan als JSON.
 
 Der Datendienst läuft separat unter https://tischzeit-sync-kb.awareforge34.chatgpt.site mit Cloudflare D1. Unter backend/ liegen der Request-Handler und das SQL-Schema als Referenz. Der Worker übergibt POST /plan an sync(request, env.DB). Änderungen am Backend separat deployen. Ein Versionsvergleich schützt vor veralteten Schreibzugriffen. Die App führt unabhängige Änderungen zusammen. Bei einer erneuten Änderung desselben Tages hat der zuletzt gespeicherte Tausch Vorrang. Bei widersprüchlichen Doppelbelegungen erscheint eine Meldung.
 
@@ -44,3 +44,15 @@ Für eine eigene Installation die Konto-ID und die URLs anpassen, backend/github
 ## Drei weitere Familiengerichte
 
 Die Rezepte 40–42 nutzen food5.webp mit drei nebeneinanderliegenden Bildern. In noch nicht gespeicherten Wochen plant weekDefaults den [Süsskartoffel-Linsensalat nach die Essperten](https://www.dieessperten.at/essperten/header/blog/unser-rezepttipp-des-monats:-suesskartoffel-linsensalat) in Woche 2 am Sonntag zur Fenchelsaison ein. In Woche 3 folgt sonntags die Spinatquiche und in Woche 4 samstags die Kürbissuppe während der Kürbissaison. Alle drei lassen sich ganzjährig auswählen.
+
+## Planen, einkaufen und kochen
+
+Die Bibliothek hat 100 Gerichte. Der bisherige Fünfwochenplan bleibt als Ausgangspunkt erhalten. **Neue Woche generieren** zeigt einen Vorschlag für die angezeigte Woche. Er berücksichtigt die vier Wochen davor und danach, fixierte Tage, Bewertungen, Schweizer Saison, Beilagen und angebrochene Packungen. Erst die Übernahme ersetzt die Woche. Eigene Rezepte mit Saisonangabe werden für passende Monate vorgeschlagen.
+
+Im Einkauf lassen sich mehrere Tage auswählen, Zusatzartikel eintragen und Vorräte ausblenden. Die CHF-Beträge sind veränderbare Schätzwerte pro Packung ohne Anbindung an Händler. Der Kochmodus zeigt die Mengen für vier und bietet Timer. Für den Alarm die App im Vordergrund lassen.
+
+Der Linkimport liest öffentliche strukturierte Rezeptdaten von unterstützten Websites. Mengen, Einheiten, Schritte und Portionen vor dem Speichern kontrollieren. Für den Essperten-Linsensalat wird die bereits hinterlegte Vierpersonenfassung geladen.
+
+Nach dem ersten vollständigen Laden über HTTPS lässt sich Tischzeit offline verwenden. In den Einstellungen den Offline-Status prüfen. Installation und Bildschirm-Wachfunktion hängen vom Browser ab. Darstellung und Verlauf bleiben auf dem Gerät. Rückgängig gilt für bis zu 20 Änderungen der laufenden Sitzung.
+
+Bei einer Veröffentlichung die Cache-Version in sw.js und plus.js gemeinsam erhöhen. Für den Test mit zwei Browserprofilen und simuliertem Sync-Server nach der Playwright-Installation zusätzlich `python tests/offline.py` ausführen.

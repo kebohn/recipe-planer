@@ -127,6 +127,7 @@ function leaveFamily() {
   if (dirty || creating)
     return alert("Bitte warte, bis deine Änderungen gespeichert sind.");
   try {
+    localStorage.removeItem(cacheKey());
     localStorage.removeItem("tischzeitFamily");
   } catch {}
   location.replace(location.pathname + "?lokal");
@@ -160,6 +161,7 @@ async function createFamily() {
     revision = result.version;
     baseline = structuredClone(state);
     remember();
+    persist();
     status("Synchronisiert");
     familyMenu();
     issueCode();
@@ -177,6 +179,27 @@ async function createFamily() {
 function merge(before, mine, remote) {
   const output = structuredClone(remote);
   for (const w of new Set([...Object.keys(before), ...Object.keys(mine)])) {
+    if (w === "meta") {
+      const fields = new Set([
+        ...Object.keys(before.meta || {}),
+        ...Object.keys(mine.meta || {}),
+      ]);
+      for (const field of fields) {
+        const prev = before.meta?.[field] || {},
+          local = mine.meta?.[field] || {};
+        const dest = ((output.meta ??= {})[field] ??= {});
+        for (const k of new Set([
+          ...Object.keys(prev),
+          ...Object.keys(local),
+        ])) {
+          if (!same(prev[k], local[k])) {
+            if (local[k] === undefined) delete dest[k];
+            else dest[k] = structuredClone(local[k]);
+          }
+        }
+      }
+      continue;
+    }
     const a = before[w],
       b = mine[w],
       c = remote[w];
@@ -190,7 +213,7 @@ function merge(before, mine, remote) {
       delete output[w];
       continue;
     }
-    const start = weekDefaults(+w);
+    const start = weekDefaults(+w, before.meta?.ratings);
     const old = a?.plan || start;
     const next = (c?.plan || start).slice();
     b.plan.forEach((id, i) => {
@@ -207,18 +230,70 @@ function merge(before, mine, remote) {
   return output;
 }
 function refreshFamily() {
-  if (view === 1 && !modal.open) {
+  const scroll = $(".scroll")?.scrollTop || 0;
+  const query = $("main .filters input")?.value,
+    filter = $("main .filters select")?.value;
+  if (
+    modal.open &&
+    !modal.querySelector("form,#devicePanel,.cook") &&
+    !modal.querySelector("#clocks")
+  )
+    modal.close();
+  if (view === 1 && modal.open) {
+    recipes = Object.fromEntries(
+      [
+        ...seasonalRecipes(monthCH),
+        ...Object.values(pref("custom")).map(customRecipe),
+      ].map((r) => [r.id, r]),
+    );
     plan = state[week]?.plan || base;
     return;
   }
-  const scroll = $(".scroll")?.scrollTop || 0;
-  if (modal.open && !$("#devicePanel")) modal.close();
-  if (view !== 1) render();
-  else plan = state[week]?.plan || base;
+  render();
+  if (view === 1 && query !== undefined) {
+    $("main .filters input").value = query;
+    $("main .filters select").value = filter;
+    results();
+  }
   if ($(".scroll")) $(".scroll").scrollTop = scroll;
+}
+function cacheKey() {
+  return "tischzeitOffline:" + familyKey;
+}
+function persist() {
+  if (!familyKey || !revision) return false;
+  try {
+    localStorage.setItem(
+      cacheKey(),
+      JSON.stringify({ revision, baseline, changes: dirty ? state : null }),
+    );
+    return true;
+  } catch {
+    status("Speicher voll · bitte online bleiben");
+    return false;
+  }
+}
+function restore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey()));
+    if (!saved?.revision) return false;
+    revision = saved.revision;
+    baseline = saved.baseline;
+    dirty = !!saved.changes;
+    state = saved.changes || structuredClone(baseline);
+    historyInit();
+    render();
+    return true;
+  } catch {
+    return false;
+  }
 }
 async function reconcile() {
   if (!familyKey || busy || creating) return;
+  if (!navigator.onLine) {
+    status(dirty ? "Offline · lokal vorgemerkt" : "Offline");
+    return;
+  }
   busy = true;
   const writing = dirty;
   const sent = writing ? structuredClone(state) : undefined;
@@ -229,18 +304,39 @@ async function reconcile() {
       const combined = dirty
         ? merge(baseline, state, answer.data)
         : answer.data;
-      state = combined || answer.data;
+      if (!combined) {
+        if (
+          !confirm(
+            "Zwei Pläne widersprechen sich. Deinen Plan für die betroffenen Wochen behalten? Abbrechen übernimmt diese Wochen vom Server.",
+          )
+        ) {
+          for (const w of Object.keys(state))
+            if (
+              w !== "meta" &&
+              !same(state[w], baseline[w]) &&
+              !same(answer.data[w], baseline[w])
+            )
+              state[w] = answer.data[w];
+        } else {
+          for (const w of Object.keys(state))
+            if (
+              w !== "meta" &&
+              !same(state[w], baseline[w]) &&
+              !same(answer.data[w], baseline[w])
+            )
+              baseline[w] = answer.data[w];
+        }
+      }
+      state = combined || merge(baseline, state, answer.data) || answer.data;
       baseline = structuredClone(answer.data);
       dirty = !same(state, baseline);
-      if (!combined)
-        alert(
-          "Zwei Änderungen widersprechen sich. Der gemeinsame Stand wurde geladen. Bitte tausche noch einmal.",
-        );
+
       if (!revision) {
         remember();
         $("main").inert = false;
         if (invite) history.replaceState(null, "", location.pathname);
       }
+      lastSaved = structuredClone(state);
       refreshFamily();
     } else if (writing) {
       baseline = sent;
@@ -248,11 +344,13 @@ async function reconcile() {
     }
     revision = answer.version;
     retry = dirty;
-    status(dirty ? "Speichert …" : "Synchronisiert");
+    if (persist()) status(dirty ? "Speichert …" : "Synchronisiert");
   } catch {
     status(
       dirty
-        ? "Änderungen noch nicht gespeichert. Bitte offen lassen."
+        ? persist()
+          ? "Offline · lokal vorgemerkt"
+          : "Nicht gespeichert · offen lassen"
         : revision
           ? "Verbindung unterbrochen · Neuer Versuch folgt"
           : "Verbindung fehlgeschlagen · Link und Internet prüfen",
@@ -266,7 +364,8 @@ window.familySync = {
   save() {
     if (!familyKey) return false;
     dirty = true;
-    status("Speichert …");
+    if (persist())
+      status(navigator.onLine ? "Speichert …" : "Offline · lokal vorgemerkt");
     reconcile();
     return true;
   },
@@ -274,9 +373,11 @@ window.familySync = {
 if (new URLSearchParams(location.search).has("state")) {
   finishGitHub();
 } else if (familyKey) {
-  $("main").inert = true;
-  $("main").innerHTML = "";
-  status("Lädt …");
+  if (!restore()) {
+    $("main").inert = true;
+    $("main").innerHTML = "";
+    status("Lädt …");
+  } else status(dirty ? "Lokal vorgemerkt" : "Gespeicherter Stand");
   reconcile();
 } else status("");
 setInterval(() => {
@@ -286,7 +387,7 @@ addEventListener("focus", reconcile);
 addEventListener("online", reconcile);
 addEventListener("hashchange", () => location.reload());
 addEventListener("beforeunload", (event) => {
-  if (dirty || creating) {
+  if ((dirty && !persist()) || creating) {
     event.preventDefault();
     event.returnValue = true;
   }

@@ -26,3 +26,10 @@ assert.equal(both[w].plan.join(","), "7,8,2,3,4,5,6");
 assert.equal(Object.keys(both[w].checks).length, 2);
 assert.equal(ctx.merge({}, mine, record([0, 7, 2, 3, 4, 5, 6])), null);
 console.log("OK");
+const shared = ctx.merge(
+  {},
+  { meta: { ratings: { 99: 1 }, stock: { 1: "Reis" } } },
+  { meta: { stock: { 2: "Mehl" } } },
+);
+assert.equal(shared.meta.ratings[99], 1);
+assert.equal(Object.values(shared.meta.stock).sort().join(","), "Mehl,Reis");

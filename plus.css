@@ -1,0 +1,246 @@
+.tools,
+.duo,
+.extra,
+.budget {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tools {
+  margin: -5px 0 18px;
+  flex-wrap: wrap;
+}
+.tools button,
+.budget button,
+.cookbtn,
+.multi,
+.duo button,
+.rating button,
+.pick,
+#devicePanel .primary {
+  padding: 8px 12px;
+  background: var(--color-moss);
+  color: var(--color-forest);
+}
+.tools .primary,
+.duo .primary,
+.rating .on,
+.fixed-day,
+#devicePanel .primary {
+  background: var(--color-forest);
+  color: white;
+}
+.tools .primary {
+  min-height: 44px;
+  font-size: 14px;
+}
+.tools button:last-child {
+  margin-left: auto;
+}
+.tools button:hover,
+.cookbtn:hover,
+.rating button:hover,
+.duo button:hover,
+.pick:hover {
+  background: #27644a !important;
+  color: white;
+}
+.duo > * {
+  flex: 1;
+  min-width: 0;
+}
+dialog label,
+dialog summary {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 14px;
+}
+dialog summary {
+  padding: 12px;
+  background: var(--color-moss);
+  border-radius: 12px;
+  cursor: pointer;
+}
+dialog input:not([type="checkbox"]),
+dialog textarea,
+dialog select {
+  display: block;
+  width: 100%;
+  font:
+    400 16px/1.5 DM,
+    sans-serif;
+  background: var(--color-paper);
+  padding: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  margin-top: 5px;
+  color: var(--color-ink);
+}
+dialog [role="alert"] {
+  color: #b24a31;
+}
+.pick {
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  gap: 2px;
+}
+.pick span {
+  font-size: 12px;
+}
+.pick.fixed-day span:before {
+  content: "✓ ";
+}
+.extra label {
+  flex: 1;
+}
+.extra button {
+  width: 42px;
+  flex: none;
+}
+.budget {
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 12px;
+}
+.budget button {
+  width: 100%;
+}
+.budget p {
+  margin: 5px 0;
+  font-size: 12px;
+}
+.multi {
+  padding: 3px 0;
+  min-height: 35px;
+  margin-top: -8px;
+  font-size: 13px;
+  background: transparent;
+}
+.layout .scroll {
+  max-height: clamp(215px, calc(100dvh - 370px), 610px);
+}
+.cook progress {
+  display: block;
+  width: 100%;
+  margin-bottom: 22px;
+}
+.instruction {
+  font-size: 1.38rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+#timerbar {
+  position: fixed;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  right: 20px;
+  z-index: 25;
+  background: #af4020;
+  color: white;
+  border-radius: 36px;
+  padding: 10px 18px;
+}
+[hidden] {
+  display: none !important;
+}
+.blank {
+  display: grid;
+  place-items: center;
+}
+.blank svg {
+  width: 36px;
+  height: 36px;
+}
+#awakeInfo {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.night {
+  color-scheme: dark;
+  --color-paper: #101d19;
+  --color-ink: #f4f5eb;
+  --color-forest: #90ddb8;
+  --color-line: #39524a;
+  --color-muted: #bfd1c9;
+  --color-moss: #27483a;
+  --color-white: #1c3028;
+}
+.night
+  :is(
+    .primary,
+    .pills .on,
+    .day strong,
+    .rating .on,
+    .fixed-day,
+    #devicePanel .primary
+  ) {
+  background: #277353;
+  color: white;
+}
+.night .panel,
+.night .today {
+  background: #1e392f;
+}
+.night .github,
+.night #timerbar {
+  color: white;
+}
+.night .scroll input:checked:after {
+  color: #152a20;
+}
+.night .Fisch,
+.night .Fleisch {
+  color: #30342f;
+}
+.night h1,
+.night h2,
+.night .brand,
+.night .title,
+.night .result,
+.night dialog {
+  color: var(--color-ink);
+}
+.night [role="alert"] {
+  color: #ffad95;
+}
+@media (max-width: 460px) {
+  .tools {
+    gap: 5px;
+  }
+  .tools button,
+  .tools .primary {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .full .panel {
+    position: static;
+  }
+  .shophead {
+    flex-wrap: wrap;
+  }
+  .pills button {
+    min-width: 0;
+  }
+  .tools button:last-child {
+    margin-left: 0;
+  }
+}
+@media print {
+  .tools,
+  .multi,
+  .extra button,
+  #timerbar,
+  .budget button {
+    display: none !important;
+  }
+  .night {
+    color-scheme: light;
+    filter: none;
+  }
+  body,
+  body * {
+    background: white !important;
+    color: black !important;
+  }
+}

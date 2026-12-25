@@ -1,0 +1,56 @@
+const CACHE = "tischzeit-v4";
+const files = [
+  "./",
+  "index.html",
+  "style.css",
+  "plus.css",
+  "manifest.webmanifest",
+  "app192.png",
+  "app512.png",
+  "app.js",
+  "plus.js",
+  "recipes.js",
+  "sync.js",
+  "season.js",
+  "fonts/dm-sans.woff2",
+  "fonts/fraunces.woff2",
+  ...Array.from({ length: 13 }, (_, i) => "food" + i + ".webp"),
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(
+        files.map(
+          (f) =>
+            new Request(new URL(f, self.registration.scope), {
+              cache: "reload",
+            }),
+        ),
+      );
+    })(),
+  ),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith("tischzeit-v") && key !== CACHE)
+          await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || !req.url.startsWith(self.registration.scope))
+    return;
+  const url = new URL(req.url);
+  url.search = "";
+  e.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      return (await cache.match(url.href)) || fetch(req);
+    })(),
+  );
+});

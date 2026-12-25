@@ -6,30 +6,193 @@ const headers = {
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers });
 
-function valid(
-  data: Record<string, { plan: number[]; checks: Record<string, boolean> }>,
-) {
-  return (
-    data &&
-    typeof data === "object" &&
-    !Array.isArray(data) &&
-    Object.entries(data).every(
-      ([day, w]) =>
-        /^-?\d{1,7}$/.test(day) &&
+function valid(data: any) {
+  const map = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
+  const clean = (v: any, n = 120) =>
+    typeof v === "string" &&
+    v.length > 0 &&
+    v.length <= n &&
+    !/[<>\x00]/.test(v);
+  const item = (x: any) =>
+    x &&
+    clean(x.name, 70) &&
+    clean(x.unit, 15) &&
+    Number.isFinite(x.q) &&
+    x.q > 0 &&
+    x.q <= 100000;
+  if (!map(data)) return false;
+  const m = data.meta ?? {};
+  if (!map(m)) return false;
+  const fields: Record<string, (v: any, k: string) => boolean> = {
+    custom: (v, k) =>
+      v &&
+      Number.isSafeInteger(v.id) &&
+      v.id >= 1000 &&
+      String(v.id) === k &&
+      clean(v.title) &&
+      Number.isInteger(v.min) &&
+      v.min > 0 &&
+      v.min <= 1440 &&
+      ["Vegetarisch", "Fisch", "Fleisch"].includes(v.type) &&
+      Number.isInteger(v.season) &&
+      v.season >= 0 &&
+      v.season <= 4 &&
+      Array.isArray(v.steps) &&
+      v.steps.length > 0 &&
+      v.steps.length <= 40 &&
+      v.steps.every((s: any) => clean(s, 1500)) &&
+      Array.isArray(v.items) &&
+      v.items.length > 0 &&
+      v.items.length <= 60 &&
+      v.items.every(item) &&
+      (!v.image ||
+        (typeof v.image === "string" &&
+          v.image.length < 65000 &&
+          /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(v.image))),
+    ratings: (v) => Number.isInteger(v) && v >= 0 && v <= 5,
+    extra: (v) =>
+      item(v) &&
+      Number.isInteger(v.week) &&
+      typeof v.done === "boolean" &&
+      Number.isFinite(v.price) &&
+      v.price >= 0,
+    stock: (v) => clean(v, 70),
+    pins: (v) => typeof v === "boolean",
+    prices: (v) =>
+      v &&
+      Number.isFinite(v.cost) &&
+      v.cost >= 0 &&
+      Number.isFinite(v.size) &&
+      v.size > 0,
+  };
+  if (
+    !Object.entries(m).every(
+      ([k, values]) =>
+        Object.hasOwn(fields, k) &&
+        map(values) &&
+        Object.entries(values as object).every(
+          ([id, v]) =>
+            clean(id, 500) &&
+            !["__proto__", "prototype", "constructor"].includes(id) &&
+            fields[k](v, id),
+        ),
+    )
+  )
+    return false;
+  return Object.entries(data).every(
+    ([day, w]: [string, any]) =>
+      day === "meta" ||
+      (/^-?\d{1,7}$/.test(day) &&
         w &&
         Array.isArray(w.plan) &&
         w.plan.length === 7 &&
         new Set(w.plan).size === 7 &&
-        w.plan.every((x) => Number.isInteger(x) && x >= 0 && x < 43) &&
-        w.checks &&
-        typeof w.checks === "object" &&
-        !Array.isArray(w.checks) &&
+        w.plan.every(
+          (x: number) =>
+            Number.isSafeInteger(x) && x >= 0 && (x < 100 || m.custom?.[x]),
+        ) &&
+        map(w.checks) &&
         Object.entries(w.checks).every(
           ([k, v]) =>
-            /^[0-6]-\d{1,2}-.{1,80}$/.test(k) && typeof v === "boolean",
-        ),
-    )
+            /^[0-6]-\d{1,16}-.{1,110}$/.test(k) && typeof v === "boolean",
+        )),
   );
+}
+const hosts = [
+  "swissmilk.ch",
+  "fooby.ch",
+  "migusto.migros.ch",
+  "bettybossi.ch",
+  "essen-und-trinken.de",
+  "chefkoch.de",
+  "dieessperten.at",
+  "gutekueche.ch",
+];
+async function importRecipe(address: string) {
+  try {
+    let url = new URL(address);
+    const controller = AbortSignal.timeout(9000);
+    for (let i = 0; i < 4; i++) {
+      if (
+        url.protocol !== "https:" ||
+        url.port ||
+        url.username ||
+        url.password ||
+        !hosts.includes(url.hostname.replace(/^www\./, ""))
+      )
+        return reply({ error: "domain" });
+      const res = await fetch(url, {
+        redirect: "manual",
+        signal: controller,
+        headers: { Accept: "text/html" },
+      });
+      if (
+        res.status >= 300 &&
+        res.status < 400 &&
+        res.headers.get("location")
+      ) {
+        url = new URL(res.headers.get("location")!, url);
+        continue;
+      }
+      if (
+        !res.ok ||
+        !res.body ||
+        !res.headers.get("content-type")?.includes("html")
+      )
+        break;
+      const reader = res.body.getReader(),
+        decoder = new TextDecoder();
+      let html = "";
+      while (html.length < 2500000) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        html += decoder.decode(chunk.value, { stream: true });
+      }
+      await reader.cancel();
+      const find = (v: any, depth = 0): any => {
+        if (!v || typeof v !== "object" || depth > 8) return;
+        if (
+          [v["@type"]].flat().includes("Recipe") &&
+          Array.isArray(v.recipeIngredient)
+        )
+          return v;
+        for (const child of Object.values(v)) {
+          const hit = find(child, depth + 1);
+          if (hit) return hit;
+        }
+      };
+      for (const match of html.split(/<script\b/i).slice(1)) {
+        if (!/^[^>]*application\/ld\+json/i.test(match)) continue;
+        try {
+          const r = find(
+            JSON.parse(
+              match.slice(match.indexOf(">") + 1).split(/<\/script/i)[0],
+            ),
+          );
+          if (!r) continue;
+          const steps = (v: any): string[] =>
+            Array.isArray(v)
+              ? v.flatMap(steps)
+              : typeof v === "string"
+                ? [v]
+                : v?.text
+                  ? [v.text]
+                  : v?.itemListElement
+                    ? steps(v.itemListElement)
+                    : [];
+          return reply({
+            title: String(r.name),
+            items: r.recipeIngredient.slice(0, 60).map(String),
+            steps: steps(r.recipeInstructions).slice(0, 40),
+            time: r.totalTime,
+            yield: r.recipeYield,
+          });
+        } catch {}
+      }
+      break;
+    }
+  } catch {}
+  return reply({ error: "missing" });
 }
 async function digest(value: string) {
   const buf = await crypto.subtle.digest(
@@ -46,9 +209,10 @@ export async function sync(req: Request, db: D1Database, configKey?: string) {
     req.headers.get("origin") !== headers["Access-Control-Allow-Origin"]
   )
     return reply({}, 403);
-  if (Number(req.headers.get("content-length")) > 200000) return reply({}, 413);
+  if (Number(req.headers.get("content-length")) > 1800000)
+    return reply({}, 413);
   const raw = await req.text();
-  if (raw.length > 160000) return reply({}, 413);
+  if (raw.length > 1300000) return reply({}, 413);
   let input;
   try {
     input = JSON.parse(raw);
@@ -57,6 +221,7 @@ export async function sync(req: Request, db: D1Database, configKey?: string) {
   }
   if (typeof input?.key !== "string" || !/^([a-f0-9]{64})$/.test(input.key))
     return reply({}, 400);
+  if (input.action === "import") return importRecipe(input.url);
   const token = await digest(input.key);
   const now = Date.now();
   if (input.action === "join") {
